@@ -13,3 +13,7 @@ Têm environment:
 
 - conda activate iamgr
 - conda env update --file environment.yaml --prune
+
+Exportar env:
+
+- conda env export > environment.yaml

@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# OpenStreetMap tiles downloaded by road_segmentation_features.ipynb (regenerable)
+datasets/osm_cache/
