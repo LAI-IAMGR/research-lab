@@ -1,0 +1,13 @@
+Documentação do nosso processo de Ideias
+
+-> Recolha do dataset, que vem das box´s que estão ligadas aos carros e vão recolhendo vários dados de cada carro, que vão ser uteis para analises de dados, como: 
+    - Comportamento do condutor 
+    - Perfil do condutor
+    - Perfil da via
+    - Estado do carro
+
+-> Visualização da documentação do sensor, pois existem codigos para cada informação e para essa não ser predida nem deixada de lado
+
+-> Inicio dos testes, para vermos como é o dataset e como vai ser utilizado, conseguindo ver todas as informações e colocando num mapa, para fácil visualização.
+
+-> 
