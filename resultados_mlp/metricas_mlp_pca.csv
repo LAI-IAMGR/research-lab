@@ -1,0 +1,2 @@
+﻿modelo,accuracy,precision,recall,f1,roc_auc,pr_auc,tn,fp,fn,tp,tempo_treino_segundos,n_amostras_treino,n_amostras_teste,n_features
+MLP_PCA,0.9883803651885227,0.0,0.0,0.0,0.8228485252066278,0.09815922613922295,4168,0,49,0,1.06,16866,4217,45
