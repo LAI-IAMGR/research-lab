@@ -219,3 +219,6 @@ __marimo__/
 
 # OpenStreetMap tiles downloaded by road_segmentation_features.ipynb (regenerable)
 datasets/osm_cache/
+
+
+models/
