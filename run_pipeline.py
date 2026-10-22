@@ -69,6 +69,10 @@ def main():
     parser.add_argument("--sem-outputs", action="store_true", help="não guarda os outputs nos notebooks")
     args = parser.parse_args()
 
+    # numa consola/pipe em cp1252 um carácter como "←" num print de um notebook não pode parar o pipeline
+    sys.stdout.reconfigure(errors="replace")
+    sys.stderr.reconfigure(errors="replace")
+
     nomes = list(PASSOS) if args.treino else [p for p in PASSOS if p != "treino"]
     nomes = nomes[nomes.index(args.desde):] if args.desde in nomes else [args.desde]
 
