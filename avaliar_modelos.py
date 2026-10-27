@@ -4,9 +4,9 @@ Uso (no environment iamgr, na raiz do repositório):
     python avaliar_modelos.py               # todos os modelos de models/
     python avaliar_modelos.py --saida pasta # outra pasta de resultados (default: resultados)
 
-Não treina nada: carrega cada modelo, refaz as janelas/sequências como no training.ipynb e avalia no
+Não treina nada: carrega cada modelo, refaz as janelas/sequências como no 04_treino.ipynb e avalia no
 conjunto de teste da coluna split (o mesmo do treino). O tempo de treino e as curvas de treino não se
-conseguem recuperar daqui (só existem enquanto o training.ipynb corre).
+conseguem recuperar daqui (só existem enquanto o 04_treino.ipynb corre).
 
 Gera em <saida>/:
     metricas.csv                  uma linha por dataset x alvo x modelo
@@ -38,10 +38,10 @@ from sklearn.metrics import (accuracy_score, balanced_accuracy_score, precision_
 RAIZ = Path(__file__).resolve().parent
 MODELS_DIR = RAIZ / "models"
 
-## IGUAL AO training.ipynb
+## IGUAL AO 04_treino.ipynb
 DATASETS = {
-    "PCA": "datasets/DATASETS_PROCESSADOS/pca_principal.csv",
-    "Sem PCA": "datasets/DATASETS_PROCESSADOS/sem_pca.csv",
+    "PCA": "datasets/processados/pca_principal.csv",
+    "Sem PCA": "datasets/processados/sem_pca.csv",
 }
 TARGETS = ["road_group", "surface_type", "road_condition", "speed_compliance", "traffic_flow"]
 MODELOS = ["Logistic Regression", "Random Forest", "MLP", "CNN 1D", "LSTM", "CNN-LSTM", "Transformer"]
@@ -61,7 +61,7 @@ plt.rcParams.update({
 })
 
 
-## ARQUITETURAS: TÊM DE SER IGUAIS ÀS DO training.ipynb PARA O state_dict CARREGAR
+## ARQUITETURAS: TÊM DE SER IGUAIS ÀS DO 04_treino.ipynb PARA O state_dict CARREGAR
 class CNN1D(nn.Module):
     def __init__(self, n_feat, n_classes, hidden=64, dropout=0.3):
         super().__init__()
@@ -123,7 +123,7 @@ def nome_ficheiro(*partes):
 
 
 def construir_sequencias(X, grupos, seq_len):
-    # IGUAL AO training.ipynb: JANELAS CENTRADAS DENTRO DE CADA SESSÃO, PADDING A ZEROS + CANAL DE MÁSCARA
+    # IGUAL AO 04_treino.ipynb: JANELAS CENTRADAS DENTRO DE CADA SESSÃO, PADDING A ZEROS + CANAL DE MÁSCARA
     meio = seq_len // 2
     Xm = np.hstack([X, np.ones((len(X), 1), np.float32)])
     seqs = np.zeros((len(X), seq_len, Xm.shape[1]), np.float32)

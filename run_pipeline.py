@@ -2,7 +2,7 @@
 
 Uso (no environment iamgr, na raiz do repositório):
     python run_pipeline.py                  # fetch, sessões e limpeza
-    python run_pipeline.py --treino         # ... e no fim o training.ipynb
+    python run_pipeline.py --treino         # ... e no fim o 04_treino.ipynb
     python run_pipeline.py --desde limpeza  # começa num passo (sem voltar a fazer o fetch)
     python run_pipeline.py --sem-outputs    # não guarda os outputs nos notebooks
 
@@ -20,12 +20,13 @@ from nbclient import NotebookClient
 from nbclient.exceptions import CellExecutionError
 
 RAIZ = Path(__file__).resolve().parent
+NOTEBOOKS = RAIZ / "notebooks"
 
 PASSOS = {
-    "fetch": "fetch_telemetry.ipynb",
-    "sessoes": "sessoes.ipynb",
-    "limpeza": "Datasetcleaning.ipynb",
-    "treino": "training.ipynb",
+    "fetch": "01_fetch_telemetry.ipynb",
+    "sessoes": "02_sessoes.ipynb",
+    "limpeza": "03_limpeza.ipynb",
+    "treino": "04_treino.ipynb",
 }
 
 
@@ -40,7 +41,7 @@ class ClienteComProgresso(NotebookClient):
 
 
 def correr(notebook, guardar):
-    caminho = RAIZ / notebook
+    caminho = NOTEBOOKS / notebook
     # utf-8 explícito: no Windows o default é cp1252 e os acentos dos notebooks rebentam a leitura
     with caminho.open(encoding="utf-8") as f:
         nb = nbformat.read(f, as_version=4)
@@ -64,7 +65,7 @@ def correr(notebook, guardar):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--treino", action="store_true", help="corre também o training.ipynb no fim")
+    parser.add_argument("--treino", action="store_true", help="corre também o 04_treino.ipynb no fim")
     parser.add_argument("--desde", choices=list(PASSOS), default="fetch", help="passo onde começar")
     parser.add_argument("--sem-outputs", action="store_true", help="não guarda os outputs nos notebooks")
     args = parser.parse_args()

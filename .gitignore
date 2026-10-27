@@ -218,7 +218,9 @@ __marimo__/
 .streamlit/secrets.toml
 
 # OpenStreetMap tiles downloaded by road_segmentation_features.ipynb (regenerable)
-datasets/osm_cache/
+datasets/cache_osm/
 
 
 models/
+# Output of prever.py (regenerated on every run)
+datasets/previsoes/previsoes.csv
