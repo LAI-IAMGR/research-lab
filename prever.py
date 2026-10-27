@@ -16,6 +16,7 @@ Cada linha da saída é uma janela, com:
                                      de 0.6 o front end mostra "unknown"; aqui fica a previsão em bruto)
     <alvo>_modelo                    dataset e modelo que deram a previsão
     model_version, processed_utc     de onde e quando veio a linha (R7)
+    trajeto                          os pontos GPS da janela, JSON [[lat, lon], ...] (de datasets/janelas/trajetos.csv)
 
 A saída tem sempre todas as janelas, para substituir a tabela inteira na base de dados.
 """
@@ -33,6 +34,7 @@ from avaliar_modelos import ARQUITETURAS, BATCH_SIZE, MODELS_DIR, RAIZ, carregar
 JANELAS_DATASET = RAIZ / "datasets/janelas/janelas_dataset.csv"
 SAIDA = RAIZ / "datasets/previsoes/previsoes.csv"
 VEICULOS = RAIZ / "datasets/janelas/veiculos.csv"
+TRAJETOS = RAIZ / "datasets/janelas/trajetos.csv"
 PREPROCESSAMENTO = MODELS_DIR / "preprocessamento.joblib"
 GROUP_COL = "session_id"
 
@@ -142,6 +144,13 @@ def main():
     novas["model_version"] = datetime.fromtimestamp(max(datas), timezone.utc).strftime("%Y%m%d-%H%M")
     novas["processed_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     out = pd.concat([out, pd.DataFrame(novas, index=out.index)], axis=1)
+
+    ## O TRAJETO VEM DO 02_sessoes.ipynb DA MESMA EXECUÇÃO; UMA JANELA SEM TRAJETO QUER DIZER QUE OS FICHEIROS NÃO BATEM CERTO
+    if not TRAJETOS.exists():
+        raise SystemExit(f"{TRAJETOS} não existe: corre o 02_sessoes.ipynb (python run_pipeline.py --desde sessoes)")
+    out["trajeto"] = out["janela_key"].map(pd.read_csv(TRAJETOS, index_col="janela_key")["trajeto"])
+    if out["trajeto"].isna().any():
+        raise SystemExit(f"{out['trajeto'].isna().sum()} janelas sem trajeto: {TRAJETOS} não é da mesma execução do 02_sessoes.ipynb")
 
     ## FICHEIRO TEMPORÁRIO PRIMEIRO, PARA UMA EXECUÇÃO INTERROMPIDA NUNCA DEIXAR UM CSV A MEIO
     saida = RAIZ / args.saida

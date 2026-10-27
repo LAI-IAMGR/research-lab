@@ -33,6 +33,6 @@ O pipeline para no primeiro notebook que falhar.
 
 Depois de o pipeline correr (no servidor, por cron, uma vez por dia):
 
-- python run_pipeline.py && python prever.py
+- python run_pipeline.py && python prever.py && (cd ../api && uv run python -m scripts.load_janelas --replace)
 
-O `prever.py` aplica os modelos escolhidos (`MODELOS`, no topo do ficheiro) a todas as janelas e escreve `datasets/previsoes/previsoes.csv`: os dados da janela, a label das regras/OSM, a previsão e a confiança de cada alvo. Tem sempre todas as janelas, para substituir a tabela inteira na base de dados. Não treina nada: usa os modelos e o pré-processamento que o treino deixou em `models/` (`python run_pipeline.py --desde limpeza --treino` para treinar outra vez).
+O `prever.py` aplica os modelos escolhidos (`MODELOS`, no topo do ficheiro) a todas as janelas e escreve `datasets/previsoes/previsoes.csv`: os dados da janela, a label das regras/OSM, a previsão e a confiança de cada alvo, e o trajeto GPS da janela (para o mapa). O `load_janelas` da API substitui a tabela `janelas` da base de dados por este ficheiro. Tem sempre todas as janelas, para substituir a tabela inteira na base de dados. Não treina nada: usa os modelos e o pré-processamento que o treino deixou em `models/` (`python run_pipeline.py --desde limpeza --treino` para treinar outra vez).
