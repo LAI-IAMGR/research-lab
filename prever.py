@@ -3,6 +3,7 @@
 Uso (no environment iamgr, na raiz do repositório):
     python run_pipeline.py && python prever.py   # dados novos -> janelas -> previsões (o que o cron corre)
     python prever.py --saida outro.csv
+    python prever.py --modelos models_otimizados   # usa os modelos do procurar_hiperparametros.py
 
 Não treina nada. Usa os modelos de models/ e o pré-processamento que o 04_treino.ipynb lá deixa
 (o do 03_limpeza.ipynb do mesmo treino): as janelas são transformadas com o imputer, o scaler e o
@@ -29,13 +30,12 @@ import numpy as np
 import pandas as pd
 import torch
 
-from avaliar_modelos import ARQUITETURAS, BATCH_SIZE, MODELS_DIR, RAIZ, carregar, construir_sequencias, nome_ficheiro
+from avaliar_modelos import BATCH_SIZE, MODELS_DIR, RAIZ, carregar, construir_modelo, construir_sequencias, nome_ficheiro
 
 JANELAS_DATASET = RAIZ / "datasets/janelas/janelas_dataset.csv"
 SAIDA = RAIZ / "datasets/previsoes/previsoes.csv"
 VEICULOS = RAIZ / "datasets/janelas/veiculos.csv"
 TRAJETOS = RAIZ / "datasets/janelas/trajetos.csv"
-PREPROCESSAMENTO = MODELS_DIR / "preprocessamento.joblib"
 GROUP_COL = "session_id"
 
 ## MODELO DE CADA ALVO: (DATASET, MODELO), COM OS NOMES DO 04_treino.ipynb. UM ALVO QUE NÃO ESTÁ AQUI FICA SÓ COM A LABEL.
@@ -76,14 +76,11 @@ def probabilidades(guardado, feats, grupos, cache_seqs):
     if guardado["tipo"] == "sklearn":
         return guardado["modelo"].predict_proba(X)
     seq_len = guardado["seq_len"]
-    chave = (guardado["dataset"], seq_len)
+    chave = (guardado["dataset"], seq_len, tuple(guardado["features"]))
     if chave not in cache_seqs:
         cache_seqs[chave] = construir_sequencias(X, grupos, seq_len)
     seqs = cache_seqs[chave]
-    modelo = ARQUITETURAS[guardado["modelo_nome"]](guardado["n_feat"], len(guardado["classes"]),
-                                                   **({"seq_len": seq_len} if guardado["modelo_nome"] == "Transformer" else {}))
-    modelo.load_state_dict(guardado["state_dict"])
-    modelo.eval()
+    modelo = construir_modelo(guardado)
     with torch.no_grad():
         return torch.cat([modelo(torch.from_numpy(seqs[i:i + BATCH_SIZE])).softmax(1)
                           for i in range(0, len(seqs), BATCH_SIZE)]).numpy()
@@ -104,11 +101,14 @@ def ids_veiculos(jan):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--saida", default=str(SAIDA), help="ficheiro CSV com as previsões")
+    parser.add_argument("--modelos", default=str(MODELS_DIR), help="pasta dos modelos (e do preprocessamento.joblib)")
     args = parser.parse_args()
+    pasta_modelos = RAIZ / args.modelos
+    caminho_prep = pasta_modelos / "preprocessamento.joblib"
 
-    if not PREPROCESSAMENTO.exists():
-        raise SystemExit(f"{PREPROCESSAMENTO} não existe: treina primeiro (python run_pipeline.py --desde limpeza --treino)")
-    prep = joblib.load(PREPROCESSAMENTO)
+    if not caminho_prep.exists():
+        raise SystemExit(f"{caminho_prep} não existe: treina primeiro (python run_pipeline.py --desde limpeza --treino)")
+    prep = joblib.load(caminho_prep)
     jan = pd.read_csv(JANELAS_DATASET, low_memory=False)
     grupos = jan[GROUP_COL].to_numpy()
     assert (np.diff(grupos) >= 0).all(), "as janelas têm de estar por sessão (os modelos de sequência usam as vizinhas)"
@@ -117,14 +117,15 @@ def main():
     out = jan.drop(columns=["janela_id", "imei"]).rename(columns={t: f"{t}_label" for t in LABELS}).copy()
     out.insert(out.columns.get_loc("session_id") + 1, "vehicle_id", ids_veiculos(jan))
 
-    novas, cache_seqs, datas = {}, {}, [PREPROCESSAMENTO.stat().st_mtime]
+    novas, cache_seqs, datas = {}, {}, [caminho_prep.stat().st_mtime]
     for alvo, (nome_ds, nome) in MODELOS.items():
-        base = MODELS_DIR / nome_ficheiro(nome_ds, alvo, nome)
+        base = pasta_modelos / nome_ficheiro(nome_ds, alvo, nome)
         caminho = next((p for p in (base.with_suffix(".joblib"), base.with_suffix(".pt")) if p.exists()), None)
         if caminho is None:
             raise SystemExit(f"{alvo}: não há modelo {base}.joblib / .pt")
         guardado = carregar(caminho)
-        if list(guardado["features"]) != list(feats[nome_ds].columns):
+        ## COM PCA O MODELO PODE USAR SÓ AS PRIMEIRAS k COMPONENTES (procurar_hiperparametros.py)
+        if not set(guardado["features"]) <= set(feats[nome_ds].columns):
             raise SystemExit(f"{caminho.name}: as features do modelo não são as do pré-processamento atual; "
                              "treina outra vez (python run_pipeline.py --desde limpeza --treino)")
 

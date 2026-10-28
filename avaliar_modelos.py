@@ -3,6 +3,7 @@
 Uso (no environment iamgr, na raiz do repositório):
     python avaliar_modelos.py               # todos os modelos de models/
     python avaliar_modelos.py --saida pasta # outra pasta de resultados (default: resultados)
+    python avaliar_modelos.py --modelos pasta  # outra pasta de modelos (default: models)
 
 Não treina nada: carrega cada modelo, refaz as janelas/sequências como no 04_treino.ipynb e avalia no
 conjunto de teste da coluna split (o mesmo do treino). O tempo de treino e as curvas de treino não se
@@ -62,13 +63,13 @@ plt.rcParams.update({
 
 
 ## ARQUITETURAS: TÊM DE SER IGUAIS ÀS DO 04_treino.ipynb PARA O state_dict CARREGAR
+## (OS ARGUMENTOS EXTRA, COMO kernel E camadas, SÃO DO procurar_hiperparametros.py; OS DEFAULTS DÃO A REDE DO NOTEBOOK)
 class CNN1D(nn.Module):
-    def __init__(self, n_feat, n_classes, hidden=64, dropout=0.3):
+    def __init__(self, n_feat, n_classes, hidden=64, dropout=0.3, kernel=3, camadas=2):
         super().__init__()
-        self.conv = nn.Sequential(
-            nn.Conv1d(n_feat, hidden, kernel_size=3, padding=1), nn.BatchNorm1d(hidden), nn.ReLU(),
-            nn.Conv1d(hidden, hidden, kernel_size=3, padding=1), nn.BatchNorm1d(hidden), nn.ReLU(),
-        )
+        self.conv = nn.Sequential(*[m for k in range(camadas) for m in (
+            nn.Conv1d(n_feat if k == 0 else hidden, hidden, kernel_size=kernel, padding=kernel // 2),
+            nn.BatchNorm1d(hidden), nn.ReLU())])
         self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(hidden, n_classes))
 
     def forward(self, x):
@@ -79,7 +80,8 @@ class CNN1D(nn.Module):
 class LSTMNet(nn.Module):
     def __init__(self, n_feat, n_classes, hidden=64, layers=2, dropout=0.3):
         super().__init__()
-        self.lstm = nn.LSTM(n_feat, hidden, num_layers=layers, batch_first=True, bidirectional=True, dropout=dropout)
+        self.lstm = nn.LSTM(n_feat, hidden, num_layers=layers, batch_first=True, bidirectional=True,
+                            dropout=dropout if layers > 1 else 0)
         self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(2 * hidden, n_classes))
 
     def forward(self, x):
@@ -88,9 +90,10 @@ class LSTMNet(nn.Module):
 
 
 class CNNLSTM(nn.Module):
-    def __init__(self, n_feat, n_classes, hidden=64, dropout=0.3):
+    def __init__(self, n_feat, n_classes, hidden=64, dropout=0.3, kernel=3):
         super().__init__()
-        self.conv = nn.Sequential(nn.Conv1d(n_feat, hidden, kernel_size=3, padding=1), nn.BatchNorm1d(hidden), nn.ReLU())
+        self.conv = nn.Sequential(nn.Conv1d(n_feat, hidden, kernel_size=kernel, padding=kernel // 2),
+                                  nn.BatchNorm1d(hidden), nn.ReLU())
         self.lstm = nn.LSTM(hidden, hidden, batch_first=True, bidirectional=True)
         self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(2 * hidden, n_classes))
 
@@ -101,11 +104,11 @@ class CNNLSTM(nn.Module):
 
 
 class TransformerNet(nn.Module):
-    def __init__(self, n_feat, n_classes, seq_len=9, d_model=64, heads=4, layers=2, dropout=0.2):
+    def __init__(self, n_feat, n_classes, seq_len=9, d_model=64, heads=4, layers=2, dropout=0.2, ff_mult=2):
         super().__init__()
         self.proj = nn.Linear(n_feat, d_model)
         self.pos = nn.Parameter(torch.zeros(1, seq_len, d_model))
-        camada = nn.TransformerEncoderLayer(d_model, heads, dim_feedforward=2 * d_model, dropout=dropout, batch_first=True)
+        camada = nn.TransformerEncoderLayer(d_model, heads, dim_feedforward=ff_mult * d_model, dropout=dropout, batch_first=True)
         self.encoder = nn.TransformerEncoder(camada, num_layers=layers, enable_nested_tensor=False)
         self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(d_model, n_classes))
 
@@ -116,6 +119,16 @@ class TransformerNet(nn.Module):
 
 
 ARQUITETURAS = {"CNN 1D": CNN1D, "LSTM": LSTMNet, "CNN-LSTM": CNNLSTM, "Transformer": TransformerNet}
+
+
+def construir_modelo(guardado):
+    """A rede de um .pt guardado, já com os pesos. "hparams" só existe nos modelos do procurar_hiperparametros.py."""
+    extra = dict(guardado.get("hparams", {}))
+    if guardado["modelo_nome"] == "Transformer":
+        extra["seq_len"] = guardado["seq_len"]
+    modelo = ARQUITETURAS[guardado["modelo_nome"]](guardado["n_feat"], len(guardado["classes"]), **extra)
+    modelo.load_state_dict(guardado["state_dict"])
+    return modelo.eval()
 
 
 def nome_ficheiro(*partes):
@@ -141,14 +154,12 @@ def prever(guardado, df, idx_test, cache_seqs):
         t0 = time.time()
         pred = guardado["modelo"].predict(X[idx_test])
         return pred, time.time() - t0
-    seq_len = guardado["seq_len"]
-    if seq_len not in cache_seqs:
-        cache_seqs[seq_len] = construir_sequencias(X, df[GROUP_COL].to_numpy(), seq_len)
-    seqs = cache_seqs[seq_len][idx_test]
-    modelo = ARQUITETURAS[guardado["modelo_nome"]](guardado["n_feat"], len(guardado["classes"]),
-                                                   **({"seq_len": seq_len} if guardado["modelo_nome"] == "Transformer" else {}))
-    modelo.load_state_dict(guardado["state_dict"])
-    modelo.eval()
+    ## A CHAVE TEM AS FEATURES: COM PCA A PROCURA PODE ESCOLHER SÓ AS PRIMEIRAS k COMPONENTES
+    chave = (guardado["seq_len"], tuple(guardado["features"]))
+    if chave not in cache_seqs:
+        cache_seqs[chave] = construir_sequencias(X, df[GROUP_COL].to_numpy(), guardado["seq_len"])
+    seqs = cache_seqs[chave][idx_test]
+    modelo = construir_modelo(guardado)
     t0 = time.time()
     with torch.no_grad():
         pred = torch.cat([modelo(torch.from_numpy(seqs[i:i + BATCH_SIZE])).argmax(1)
@@ -162,7 +173,7 @@ def carregar(caminho):
     return joblib.load(caminho)
 
 
-def avaliar_tudo(saida):
+def avaliar_tudo(saida, pasta_modelos=MODELS_DIR):
     linhas, por_classe, matrizes = [], [], {}
     for nome_ds, caminho_ds in DATASETS.items():
         caminho_ds = RAIZ / caminho_ds
@@ -176,7 +187,7 @@ def avaliar_tudo(saida):
 
         for target in TARGETS:
             for nome in MODELOS:
-                base = MODELS_DIR / nome_ficheiro(nome_ds, target, nome)
+                base = pasta_modelos / nome_ficheiro(nome_ds, target, nome)
                 caminho = next((p for p in (base.with_suffix(".joblib"), base.with_suffix(".pt")) if p.exists()), None)
                 if caminho is None:
                     continue
@@ -355,6 +366,7 @@ def graficos_matrizes(matrizes, pasta):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--saida", default="resultados", help="pasta onde ficam os resultados")
+    parser.add_argument("--modelos", default="models", help="pasta com os modelos a avaliar")
     args = parser.parse_args()
 
     saida = RAIZ / args.saida
@@ -362,7 +374,7 @@ def main():
     (saida / "matrizes_confusao").mkdir(exist_ok=True)
     torch.set_num_threads(max(1, torch.get_num_threads()))
 
-    m, pc, matrizes = avaliar_tudo(saida)
+    m, pc, matrizes = avaliar_tudo(saida, RAIZ / args.modelos)
     assert len(m), "nenhum modelo avaliado"
     m.to_csv(saida / "metricas.csv", index=False, encoding="utf-8-sig")
     pc.to_csv(saida / "metricas_por_classe.csv", index=False, encoding="utf-8-sig")

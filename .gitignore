@@ -224,3 +224,8 @@ datasets/cache_osm/
 models/
 # Output of prever.py (regenerated on every run)
 datasets/previsoes/previsoes.csv
+
+# procura de hiperparâmetros (procurar_hiperparametros.py)
+procura_hp/
+models_otimizados/
+procura.log
