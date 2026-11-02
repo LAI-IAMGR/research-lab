@@ -1,0 +1,52 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "road_condition",
+  "modelo": "LSTM",
+  "estudo": "Sem PCA|road_condition|LSTM|ed25998e",
+  "n_trials_completos": 33,
+  "n_trials_podados": 27,
+  "val_f1_procura": 0.4735291063239131,
+  "trial_melhor": 36,
+  "val_f1_base": 0.4442569289083944,
+  "teste_f1_media": 0.4616060983303022,
+  "teste_f1_std": 0.005180133716742065,
+  "teste_f1_por_seed": [
+    0.4563902223504128,
+    0.4699354231961732,
+    0.4585310237219597,
+    0.45783663843351086,
+    0.46533718394945445
+  ],
+  "teste_accuracy_media": 0.5625169935909886,
+  "treino_s_medio": 206.7153793334961,
+  "seed_guardada": 45,
+  "epocas_guardado": 27,
+  "parametros": {
+    "seq_len": 3,
+    "batch_size": 64,
+    "otimizador": "adam",
+    "lr": 0.0011905946080065064,
+    "weight_decay": 6.50397503622479e-05,
+    "pesos": "sqrt",
+    "label_smoothing": 0.05649139218409565,
+    "scheduler": "constante",
+    "dropout": 0.04574405611736526,
+    "hidden": 128,
+    "layers": 3
+  },
+  "importancias": {
+    "dropout": 0.4157,
+    "weight_decay": 0.3801,
+    "label_smoothing": 0.0755,
+    "seq_len": 0.0322,
+    "batch_size": 0.0223,
+    "layers": 0.0218,
+    "scheduler": 0.0174,
+    "hidden": 0.0132,
+    "otimizador": 0.0116,
+    "pesos": 0.0065,
+    "lr": 0.0036
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_road_condition_lstm.pt",
+  "duracao_estudo_s": 1067.4247016906738
+}

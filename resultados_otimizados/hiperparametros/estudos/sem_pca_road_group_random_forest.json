@@ -1,0 +1,42 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "road_group",
+  "modelo": "Random Forest",
+  "estudo": "Sem PCA|road_group|Random Forest|ed25998e",
+  "n_trials_completos": 66,
+  "n_trials_podados": 84,
+  "val_f1_procura": 0.7083586821047421,
+  "trial_melhor": 50,
+  "val_f1_base": 0.7041953231810707,
+  "teste_f1_media": 0.7483671429263554,
+  "teste_f1_std": 0.0006735313733434035,
+  "teste_f1_por_seed": [
+    0.7495258999280053,
+    0.7483718263513205,
+    0.7474937952611095,
+    0.7484677281616706,
+    0.7479764649296712
+  ],
+  "teste_accuracy_media": 0.7669918439149208,
+  "treino_s_medio": 15.23104214668274,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_estimators": 500,
+    "max_depth": "32",
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "criterion": "gini",
+    "class_weight": "None"
+  },
+  "importancias": {
+    "n_estimators": 0.9052,
+    "min_samples_leaf": 0.0536,
+    "max_depth": 0.0175,
+    "max_features": 0.0126,
+    "class_weight": 0.0066,
+    "criterion": 0.0045
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_road_group_random_forest.joblib",
+  "duracao_estudo_s": 112.24799752235413
+}

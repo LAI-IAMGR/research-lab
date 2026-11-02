@@ -1,0 +1,48 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "road_group",
+  "modelo": "MLP",
+  "estudo": "Sem PCA|road_group|MLP|ed25998e",
+  "n_trials_completos": 51,
+  "n_trials_podados": 99,
+  "val_f1_procura": 0.6897659914526472,
+  "trial_melhor": 93,
+  "val_f1_base": 0.6575834961650753,
+  "teste_f1_media": 0.7121536700761535,
+  "teste_f1_std": 0.0047798190782062135,
+  "teste_f1_por_seed": [
+    0.7163234813469126,
+    0.7084934552325594,
+    0.7158894667265492,
+    0.7155301096314471,
+    0.7045318374432991
+  ],
+  "teste_accuracy_media": 0.7355189509035662,
+  "treino_s_medio": 61.4692581653595,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "camadas": "256-128-64",
+    "activation": "tanh",
+    "alpha": 7.490043831733211e-06,
+    "solver": "adam",
+    "learning_rate_init": 0.0003373962113374588,
+    "batch_size": 512,
+    "pesos": "none"
+  },
+  "importancias": {
+    "learning_rate_init": 0.6626,
+    "momentum": 0.1517,
+    "pesos": 0.0548,
+    "batch_size": 0.0296,
+    "nesterov": 0.0207,
+    "activation": 0.0191,
+    "alpha": 0.0188,
+    "camadas": 0.0163,
+    "lr_sgd": 0.0131,
+    "learning_rate_sgd": 0.0069,
+    "solver": 0.0064
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_road_group_mlp.joblib",
+  "duracao_estudo_s": 314.5501501560211
+}

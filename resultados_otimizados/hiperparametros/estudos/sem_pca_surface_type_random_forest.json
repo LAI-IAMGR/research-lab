@@ -1,0 +1,42 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "surface_type",
+  "modelo": "Random Forest",
+  "estudo": "Sem PCA|surface_type|Random Forest|ed25998e",
+  "n_trials_completos": 106,
+  "n_trials_podados": 44,
+  "val_f1_procura": 0.593119510990916,
+  "trial_melhor": 136,
+  "val_f1_base": 0.580530638297363,
+  "teste_f1_media": 0.5915482027302449,
+  "teste_f1_std": 0.002559365098710723,
+  "teste_f1_por_seed": [
+    0.5943143857819181,
+    0.5873974414824871,
+    0.5937420129286455,
+    0.5923121177573117,
+    0.5899750557008622
+  ],
+  "teste_accuracy_media": 0.9823293172690765,
+  "treino_s_medio": 16.08799810409546,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_estimators": 500,
+    "max_depth": "16",
+    "min_samples_leaf": 1,
+    "max_features": "0.33",
+    "criterion": "entropy",
+    "class_weight": "None"
+  },
+  "importancias": {
+    "n_estimators": 0.3951,
+    "min_samples_leaf": 0.2357,
+    "max_depth": 0.1347,
+    "max_features": 0.1271,
+    "criterion": 0.0845,
+    "class_weight": 0.0229
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_surface_type_random_forest.joblib",
+  "duracao_estudo_s": 113.47451591491699
+}

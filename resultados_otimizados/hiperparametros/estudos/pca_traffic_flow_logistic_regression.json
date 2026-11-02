@@ -1,0 +1,38 @@
+{
+  "dataset": "PCA",
+  "alvo": "traffic_flow",
+  "modelo": "Logistic Regression",
+  "estudo": "PCA|traffic_flow|Logistic Regression|633c6f14",
+  "n_trials_completos": 66,
+  "n_trials_podados": 84,
+  "val_f1_procura": 0.7616067459891628,
+  "trial_melhor": 59,
+  "val_f1_base": 0.7600751695153996,
+  "teste_f1_media": 0.7820375935997849,
+  "teste_f1_std": 0.0,
+  "teste_f1_por_seed": [
+    0.7820375935997849,
+    0.7820375935997849,
+    0.7820375935997849,
+    0.7820375935997849,
+    0.7820375935997849
+  ],
+  "teste_accuracy_media": 0.8018818609513853,
+  "treino_s_medio": 0.257369327545166,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 28,
+    "C": 0.8276231817193371,
+    "l1_ratio": 0.0,
+    "class_weight": "balanced"
+  },
+  "importancias": {
+    "C": 0.6677,
+    "n_pcs": 0.3159,
+    "l1_ratio": 0.0103,
+    "class_weight": 0.0061
+  },
+  "modelo_guardado": "models_otimizados\\pca_traffic_flow_logistic_regression.joblib",
+  "duracao_estudo_s": 33.24950432777405
+}

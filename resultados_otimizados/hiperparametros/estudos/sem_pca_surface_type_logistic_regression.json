@@ -1,0 +1,36 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "surface_type",
+  "modelo": "Logistic Regression",
+  "estudo": "Sem PCA|surface_type|Logistic Regression|ed25998e",
+  "n_trials_completos": 63,
+  "n_trials_podados": 87,
+  "val_f1_procura": 0.5689238997680165,
+  "trial_melhor": 141,
+  "val_f1_base": 0.46983625689271685,
+  "teste_f1_media": 0.5652019419535181,
+  "teste_f1_std": 0.0,
+  "teste_f1_por_seed": [
+    0.5652019419535181,
+    0.5652019419535181,
+    0.5652019419535181,
+    0.5652019419535181,
+    0.5652019419535181
+  ],
+  "teste_accuracy_media": 0.97640562248996,
+  "treino_s_medio": 12.436632061004639,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "C": 0.23939315105169737,
+    "l1_ratio": 0.75,
+    "class_weight": "None"
+  },
+  "importancias": {
+    "C": 0.9827,
+    "l1_ratio": 0.0102,
+    "class_weight": 0.007
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_surface_type_logistic_regression.joblib",
+  "duracao_estudo_s": 93.19657802581787
+}

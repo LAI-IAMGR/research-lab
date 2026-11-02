@@ -41,9 +41,9 @@ GROUP_COL = "session_id"
 ## MODELO DE CADA ALVO: (DATASET, MODELO), COM OS NOMES DO 04_treino.ipynb. UM ALVO QUE NÃO ESTÁ AQUI FICA SÓ COM A LABEL.
 ## speed_compliance E traffic_flow SÃO REGRAS (R4), POR ISSO NÃO TÊM MODELO
 MODELOS = {
-    "road_group": ("Sem PCA", "LSTM"),
-    "surface_type": ("Sem PCA", "CNN-LSTM"),
-    "road_condition": ("Sem PCA", "Transformer"),
+    "road_group": ("Sem PCA", "CNN-LSTM"),
+    "surface_type": ("Sem PCA", "LSTM"),
+    "road_condition": ("Sem PCA", "CNN-LSTM"),
 }
 LABELS = ["road_group", "surface_type", "road_condition", "speed_compliance", "traffic_flow", "anomaly"]
 

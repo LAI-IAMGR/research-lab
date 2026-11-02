@@ -1,0 +1,51 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "speed_compliance",
+  "modelo": "MLP",
+  "estudo": "Sem PCA|speed_compliance|MLP|ed25998e",
+  "n_trials_completos": 81,
+  "n_trials_podados": 69,
+  "val_f1_procura": 0.5738566666025902,
+  "trial_melhor": 142,
+  "val_f1_base": 0.4914847922809498,
+  "teste_f1_media": 0.5411494478593554,
+  "teste_f1_std": 0.020594056804698287,
+  "teste_f1_por_seed": [
+    0.5011750927974559,
+    0.5435299733373294,
+    0.5544351705378056,
+    0.5485596918483339,
+    0.5580473107758525
+  ],
+  "teste_accuracy_media": 0.8222259526607353,
+  "treino_s_medio": 100.35618071556091,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "camadas": "512-256",
+    "activation": "tanh",
+    "alpha": 0.06387195361688275,
+    "solver": "sgd",
+    "learning_rate_init": 0.17655452617814532,
+    "momentum": 0.3427482411623913,
+    "nesterov": false,
+    "learning_rate": "adaptive",
+    "batch_size": 64,
+    "pesos": "sqrt"
+  },
+  "importancias": {
+    "alpha": 0.5695,
+    "learning_rate_init": 0.2937,
+    "momentum": 0.0466,
+    "lr_sgd": 0.0207,
+    "learning_rate_sgd": 0.0202,
+    "camadas": 0.0163,
+    "activation": 0.0091,
+    "solver": 0.0082,
+    "batch_size": 0.0076,
+    "pesos": 0.006,
+    "nesterov": 0.0019
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_speed_compliance_mlp.joblib",
+  "duracao_estudo_s": 505.80219316482544
+}

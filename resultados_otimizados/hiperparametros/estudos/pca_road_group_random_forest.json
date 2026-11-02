@@ -1,0 +1,44 @@
+{
+  "dataset": "PCA",
+  "alvo": "road_group",
+  "modelo": "Random Forest",
+  "estudo": "PCA|road_group|Random Forest|633c6f14",
+  "n_trials_completos": 86,
+  "n_trials_podados": 64,
+  "val_f1_procura": 0.6812577689863429,
+  "trial_melhor": 142,
+  "val_f1_base": 0.6774497457293432,
+  "teste_f1_media": 0.7191939470009729,
+  "teste_f1_std": 0.0015431890176030017,
+  "teste_f1_por_seed": [
+    0.7166023209755356,
+    0.7210278645371244,
+    0.7184744512576922,
+    0.7202631867120398,
+    0.719601911522473
+  ],
+  "teste_accuracy_media": 0.7401887094194787,
+  "treino_s_medio": 177.24492707252503,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 30,
+    "n_estimators": 950,
+    "max_depth": "32",
+    "min_samples_leaf": 4,
+    "max_features": "0.33",
+    "criterion": "entropy",
+    "class_weight": "balanced_subsample"
+  },
+  "importancias": {
+    "n_pcs": 0.5605,
+    "n_estimators": 0.2733,
+    "min_samples_leaf": 0.0924,
+    "criterion": 0.0347,
+    "max_features": 0.0198,
+    "max_depth": 0.0186,
+    "class_weight": 0.0007
+  },
+  "modelo_guardado": "models_otimizados\\pca_road_group_random_forest.joblib",
+  "duracao_estudo_s": 925.0358142852783
+}

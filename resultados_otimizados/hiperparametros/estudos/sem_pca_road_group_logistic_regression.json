@@ -1,0 +1,36 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "road_group",
+  "modelo": "Logistic Regression",
+  "estudo": "Sem PCA|road_group|Logistic Regression|ed25998e",
+  "n_trials_completos": 92,
+  "n_trials_podados": 58,
+  "val_f1_procura": 0.6563182601097207,
+  "trial_melhor": 55,
+  "val_f1_base": 0.6480961529019501,
+  "teste_f1_media": 0.7014847533555718,
+  "teste_f1_std": 0.0,
+  "teste_f1_por_seed": [
+    0.7014847533555718,
+    0.7014847533555718,
+    0.7014847533555718,
+    0.7014847533555718,
+    0.7014847533555718
+  ],
+  "teste_accuracy_media": 0.7249320326243404,
+  "treino_s_medio": 13.642280435562133,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "C": 96.4834931398412,
+    "l1_ratio": 0.25,
+    "class_weight": "None"
+  },
+  "importancias": {
+    "C": 0.9376,
+    "l1_ratio": 0.0474,
+    "class_weight": 0.0151
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_road_group_logistic_regression.joblib",
+  "duracao_estudo_s": 99.3567283153534
+}

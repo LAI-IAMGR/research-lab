@@ -1,0 +1,48 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "traffic_flow",
+  "modelo": "MLP",
+  "estudo": "Sem PCA|traffic_flow|MLP|ed25998e",
+  "n_trials_completos": 78,
+  "n_trials_podados": 72,
+  "val_f1_procura": 0.7878576084399578,
+  "trial_melhor": 125,
+  "val_f1_base": 0.7666727821051129,
+  "teste_f1_media": 0.7913748535678795,
+  "teste_f1_std": 0.003512777153959523,
+  "teste_f1_por_seed": [
+    0.7934618168118789,
+    0.7921789287913938,
+    0.7899938635636102,
+    0.7957990574422332,
+    0.7854406012302815
+  ],
+  "teste_accuracy_media": 0.8102805366788639,
+  "treino_s_medio": 67.58860139846801,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "camadas": "256-128-64",
+    "activation": "tanh",
+    "alpha": 1.6131059733614813e-06,
+    "solver": "adam",
+    "learning_rate_init": 0.00026011318585136015,
+    "batch_size": 128,
+    "pesos": "sqrt"
+  },
+  "importancias": {
+    "learning_rate_init": 0.6506,
+    "alpha": 0.1386,
+    "camadas": 0.1314,
+    "pesos": 0.0362,
+    "batch_size": 0.0313,
+    "solver": 0.006,
+    "activation": 0.006,
+    "nesterov": 0.0,
+    "momentum": 0.0,
+    "learning_rate_sgd": 0.0,
+    "lr_sgd": 0.0
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_traffic_flow_mlp.joblib",
+  "duracao_estudo_s": 343.34882712364197
+}

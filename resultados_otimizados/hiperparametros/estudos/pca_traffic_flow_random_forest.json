@@ -1,0 +1,44 @@
+{
+  "dataset": "PCA",
+  "alvo": "traffic_flow",
+  "modelo": "Random Forest",
+  "estudo": "PCA|traffic_flow|Random Forest|633c6f14",
+  "n_trials_completos": 83,
+  "n_trials_podados": 67,
+  "val_f1_procura": 0.7540636984869371,
+  "trial_melhor": 73,
+  "val_f1_base": 0.7393064673031895,
+  "teste_f1_media": 0.7608733551891154,
+  "teste_f1_std": 0.0010349712546019031,
+  "teste_f1_por_seed": [
+    0.762795012199382,
+    0.7596518727387521,
+    0.760636875270026,
+    0.7607032060676976,
+    0.7605798096697196
+  ],
+  "teste_accuracy_media": 0.7845617703432655,
+  "treino_s_medio": 41.490465545654295,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 26,
+    "n_estimators": 500,
+    "max_depth": "None",
+    "min_samples_leaf": 1,
+    "max_features": "sqrt",
+    "criterion": "entropy",
+    "class_weight": "balanced"
+  },
+  "importancias": {
+    "n_pcs": 0.6082,
+    "n_estimators": 0.2125,
+    "min_samples_leaf": 0.0883,
+    "max_depth": 0.0452,
+    "max_features": 0.035,
+    "class_weight": 0.0103,
+    "criterion": 0.0005
+  },
+  "modelo_guardado": "models_otimizados\\pca_traffic_flow_random_forest.joblib",
+  "duracao_estudo_s": 241.45096683502197
+}

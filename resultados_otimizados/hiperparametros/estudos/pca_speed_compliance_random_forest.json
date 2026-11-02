@@ -1,0 +1,44 @@
+{
+  "dataset": "PCA",
+  "alvo": "speed_compliance",
+  "modelo": "Random Forest",
+  "estudo": "PCA|speed_compliance|Random Forest|633c6f14",
+  "n_trials_completos": 113,
+  "n_trials_podados": 37,
+  "val_f1_procura": 0.5333796982110274,
+  "trial_melhor": 133,
+  "val_f1_base": 0.44237907820709216,
+  "teste_f1_media": 0.5041474696544361,
+  "teste_f1_std": 0.002972032052289854,
+  "teste_f1_por_seed": [
+    0.5055198493434047,
+    0.5015279972683883,
+    0.5057393152528759,
+    0.5080264146743666,
+    0.49992377173314545
+  ],
+  "teste_accuracy_media": 0.7833808964243747,
+  "treino_s_medio": 118.5240828037262,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 26,
+    "n_estimators": 550,
+    "max_depth": "None",
+    "min_samples_leaf": 2,
+    "max_features": "0.75",
+    "criterion": "entropy",
+    "class_weight": "balanced"
+  },
+  "importancias": {
+    "n_estimators": 0.3771,
+    "n_pcs": 0.2684,
+    "max_depth": 0.1316,
+    "min_samples_leaf": 0.122,
+    "max_features": 0.0483,
+    "class_weight": 0.0371,
+    "criterion": 0.0154
+  },
+  "modelo_guardado": "models_otimizados\\pca_speed_compliance_random_forest.joblib",
+  "duracao_estudo_s": 626.1247980594635
+}

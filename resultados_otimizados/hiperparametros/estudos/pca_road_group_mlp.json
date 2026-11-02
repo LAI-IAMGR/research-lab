@@ -1,0 +1,50 @@
+{
+  "dataset": "PCA",
+  "alvo": "road_group",
+  "modelo": "MLP",
+  "estudo": "PCA|road_group|MLP|633c6f14",
+  "n_trials_completos": 53,
+  "n_trials_podados": 97,
+  "val_f1_procura": 0.681997653047607,
+  "trial_melhor": 138,
+  "val_f1_base": 0.654970895850477,
+  "teste_f1_media": 0.7013267027632449,
+  "teste_f1_std": 0.0033699792027582663,
+  "teste_f1_por_seed": [
+    0.6948516806196551,
+    0.7044102694077597,
+    0.7014696998239444,
+    0.703113435600358,
+    0.7027884283645074
+  ],
+  "teste_accuracy_media": 0.7271389732928194,
+  "treino_s_medio": 14.157375860214234,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 28,
+    "camadas": "128-64",
+    "activation": "relu",
+    "alpha": 0.00014939648902343946,
+    "solver": "adam",
+    "learning_rate_init": 0.0008006564642842364,
+    "batch_size": 64,
+    "pesos": "none"
+  },
+  "importancias": {
+    "n_pcs": 0.627,
+    "learning_rate_init": 0.2197,
+    "alpha": 0.1221,
+    "camadas": 0.0113,
+    "pesos": 0.0096,
+    "batch_size": 0.0083,
+    "solver": 0.0017,
+    "activation": 0.0002,
+    "nesterov": 0.0,
+    "learning_rate_sgd": 0.0,
+    "lr_sgd": 0.0,
+    "momentum": 0.0
+  },
+  "modelo_guardado": "models_otimizados\\pca_road_group_mlp.joblib",
+  "duracao_estudo_s": 74.17824220657349
+}

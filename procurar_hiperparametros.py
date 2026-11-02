@@ -7,6 +7,8 @@ Uso (no environment iamgr, na raiz do repositório; precisa do optuna: pip insta
     python procurar_hiperparametros.py --pipeline limpeza    # refaz primeiro o pipeline a partir de um passo
     python procurar_hiperparametros.py --modelos LSTM "CNN-LSTM" --alvos road_group   # só uma parte
     python procurar_hiperparametros.py --so-final            # sem procurar mais: treino final com o melhor de cada estudo
+    python procurar_hiperparametros.py --retreinar           # o que o cron corre: treina os modelos do prever.py nos dados
+                                                             # atuais com os hiperparâmetros guardados, em models_producao/
 
 No servidor, para não morrer com a sessão SSH:
     nohup python procurar_hiperparametros.py --workers 8 > procura.log 2>&1 &
@@ -72,6 +74,7 @@ from sklearn.neural_network import MLPClassifier
 
 from avaliar_modelos import (ARQUITETURAS, COR_DATASET, DATASETS, GROUP_COL, MODELOS, RAIZ, SPLIT_COL, TARGETS, TINTA,
                              TINTA_2, construir_sequencias, nome_ficheiro, plt, tabela_md)
+from prever import MODELOS as MODELOS_PREVER
 
 ## IGUAL AO 04_treino.ipynb
 COLS_EXCLUIR = ["anomaly", "imei", "inicio", "fim", SPLIT_COL]
@@ -379,6 +382,31 @@ def criar_estudo(nome_estudo_, classico, args):
                                pruner=pruner)
 
 
+def treino_final(nome, p, d, f1_val_classico, args, rotulo):
+    """Treina a configuração p --seeds-final vezes e avalia no teste. Os clássicos ficam com o F1 de validação da procura."""
+    classico = nome in CLASSICOS
+    tr_dl, va_dl = folds(d, 1)[0]
+    seqs = None if classico else sequencias(d, p)
+    finais = []
+    for k in range(args.seeds_final):
+        seed = SEED + k
+        t0 = time.time()
+        if classico:
+            ## SEM EARLY STOPPING NÃO É PRECISA VALIDAÇÃO: TREINA EM TREINO + VALIDAÇÃO
+            modelo = treinar_sklearn(nome, p, d, d["idx_trainval"], seed, args.n_jobs)
+            treino_s, f1_val, epocas = time.time() - t0, f1_val_classico, None
+            pred = prever_sklearn(modelo, d, p, d["idx_test"])
+        else:
+            modelo, f1_val, epocas = treinar_dl(nome, p, d, seqs, tr_dl, va_dl, seed, args)
+            treino_s = time.time() - t0
+            pred = prever_dl(modelo, torch.from_numpy(seqs[d["idx_test"]]).to(DEVICE)).argmax(1)
+        y_test = d["y"][d["idx_test"]]
+        finais.append({"seed": seed, "modelo": modelo, "f1_val": f1_val, "epocas": epocas, "treino_s": treino_s,
+                       "f1_teste": f1_score(y_test, pred, average="macro"), "accuracy_teste": accuracy_score(y_test, pred)})
+        print(f"[{rotulo}] final seed {seed}: validação {f1_val:.4f} | teste F1 {finais[-1]['f1_teste']:.4f}", flush=True)
+    return finais
+
+
 def fazer_estudo(nome_ds, target, nome, args):
     """Procura + treino final de um estudo. Corre num processo à parte com --workers > 1."""
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -418,25 +446,7 @@ def fazer_estudo(nome_ds, target, nome, args):
     p = espaco(optuna.trial.FixedTrial(melhor.params), nome, nome_ds, len(d["features"]))
 
     ## 2. TREINO FINAL COM SEEDS DIFERENTES; TESTE SÓ AQUI
-    tr_dl, va_dl = folds(d, 1)[0]
-    seqs = None if classico else sequencias(d, p)
-    finais = []
-    for k in range(args.seeds_final):
-        seed = SEED + k
-        t0 = time.time()
-        if classico:
-            ## SEM EARLY STOPPING NÃO É PRECISA VALIDAÇÃO: TREINA EM TREINO + VALIDAÇÃO
-            modelo = treinar_sklearn(nome, p, d, d["idx_trainval"], seed, args.n_jobs)
-            treino_s, f1_val, epocas = time.time() - t0, melhor.value, None
-            pred = prever_sklearn(modelo, d, p, d["idx_test"])
-        else:
-            modelo, f1_val, epocas = treinar_dl(nome, p, d, seqs, tr_dl, va_dl, seed, args)
-            treino_s = time.time() - t0
-            pred = prever_dl(modelo, torch.from_numpy(seqs[d["idx_test"]]).to(DEVICE)).argmax(1)
-        y_test = d["y"][d["idx_test"]]
-        finais.append({"seed": seed, "modelo": modelo, "f1_val": f1_val, "epocas": epocas, "treino_s": treino_s,
-                       "f1_teste": f1_score(y_test, pred, average="macro"), "accuracy_teste": accuracy_score(y_test, pred)})
-        print(f"[{rotulo}] final seed {seed}: validação {f1_val:.4f} | teste F1 {finais[-1]['f1_teste']:.4f}", flush=True)
+    finais = treino_final(nome, p, d, melhor.value, args, rotulo)
 
     ## GUARDA O DA MELHOR VALIDAÇÃO (ESCOLHER PELO TESTE SERIA BATOTA)
     escolhido = max(finais, key=lambda r: r["f1_val"])
@@ -488,6 +498,32 @@ def guardar(d, nome, p, final, pasta_modelos):
                     "hparams": {k: p[k] for k in ARGS_REDE[nome]},
                     "state_dict": {k: v.cpu() for k, v in final["modelo"].state_dict().items()}}, caminho)
     return caminho
+
+
+def retreinar(args):
+    """Treina os modelos do prever.py nos dados atuais com os hiperparâmetros da última procura (sem optuna).
+    Só no fim substitui a pasta: se alguma coisa falhar, os modelos e o pré-processamento anteriores ficam intactos."""
+    torch.set_num_threads(args.threads)
+    novo = args.dir_modelos.with_name(args.dir_modelos.name + "_novo")
+    shutil.rmtree(novo, ignore_errors=True)
+    for target, (nome_ds, nome) in MODELOS_PREVER.items():
+        caminho = args.dir_resultados / "hiperparametros" / "estudos" / f"{nome_ficheiro(nome_ds, target, nome)}.json"
+        if not caminho.exists():
+            raise SystemExit(f"{caminho} não existe: {target} precisa de um estudo de {nome_ds} | {nome}")
+        resumo = json.loads(caminho.read_text(encoding="utf-8"))
+        d = preparar_alvo(nome_ds, target)
+        p = resumo["parametros"]
+        ## DEPOIS DE REFAZER A LIMPEZA O PCA PODE TER MENOS COMPONENTES DO QUE NA PROCURA
+        if "n_pcs" in p:
+            p["n_pcs"] = min(p["n_pcs"], len(d["features"]))
+        rotulo = f"{nome_ds} | {target} | {nome}"
+        finais = treino_final(nome, p, d, resumo["val_f1_procura"], args, rotulo)
+        guardar(d, nome, p, max(finais, key=lambda r: r["f1_val"]), novo)
+
+    shutil.copy(RAIZ / "datasets/processados/preprocessamento.joblib", novo)
+    shutil.rmtree(args.dir_modelos, ignore_errors=True)
+    novo.replace(args.dir_modelos)
+    print(f"\n{len(MODELOS_PREVER)} modelos retreinados em {args.dir_modelos}", flush=True)
 
 
 ## RESUMO DE TODOS OS ESTUDOS (TAMBÉM OS DE EXECUÇÕES ANTERIORES / OUTROS PROCESSOS)
@@ -573,6 +609,8 @@ def main():
     parser.add_argument("--threads", type=int, default=None, help="threads do torch por worker (default: cores / workers)")
     parser.add_argument("--n-jobs", type=int, default=None, help="cores do Random Forest por worker (default: cores / workers)")
     parser.add_argument("--so-final", action="store_true", help="não procura mais: só o treino final com o melhor de cada estudo")
+    parser.add_argument("--retreinar", action="store_true",
+                        help="sem procura: treina os modelos do prever.py nos dados atuais com os hiperparâmetros guardados")
     parser.add_argument("--sem-avaliar", action="store_true", help="não corre o avaliar_modelos.py no fim")
     parser.add_argument("--pipeline", choices=["fetch", "sessoes", "limpeza"], help="corre primeiro o run_pipeline.py desde este passo")
     parser.add_argument("--rapido", action="store_true",
@@ -586,7 +624,8 @@ def main():
     if args.rapido:
         args.trials_classicos, args.trials_dl, args.epocas, args.paciencia, args.seeds_final = 3, 3, 3, 2, 1
         args.folds_classicos = min(args.folds_classicos, 2)
-    args.dir_modelos = RAIZ / (args.dir_modelos or ("procura_hp/rapido/models" if args.rapido else "models_otimizados"))
+    args.dir_modelos = RAIZ / (args.dir_modelos or ("procura_hp/rapido/models" if args.rapido else
+                                                    "models_producao" if args.retreinar else "models_otimizados"))
     args.dir_resultados = RAIZ / (args.dir_resultados or ("procura_hp/rapido/resultados" if args.rapido else "resultados_otimizados"))
     assert args.dir_modelos.resolve() != MODELOS_BASE.resolve() and args.dir_resultados.resolve() != RESULTADOS_BASE.resolve(),         "models/ e resultados/ são o treino sem otimização: escolhe outra pasta"
     ## NO WINDOWS O ProcessPoolExecutor NÃO ACEITA MAIS DE 61 PROCESSOS
@@ -601,6 +640,10 @@ def main():
     if args.pipeline:
         print(f"==> run_pipeline.py --desde {args.pipeline}", flush=True)
         subprocess.run([sys.executable, str(RAIZ / "run_pipeline.py"), "--desde", args.pipeline], check=True, cwd=RAIZ)
+
+    if args.retreinar:
+        retreinar(args)
+        return
 
     ## OS DL PRIMEIRO: SÃO OS MAIS LENTOS, ASSIM OS WORKERS ACABAM MAIS AO MESMO TEMPO
     tarefas = [(ds, t, m) for m in sorted(args.modelos, key=lambda m: m in CLASSICOS)

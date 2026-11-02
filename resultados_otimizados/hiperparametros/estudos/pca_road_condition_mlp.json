@@ -1,0 +1,50 @@
+{
+  "dataset": "PCA",
+  "alvo": "road_condition",
+  "modelo": "MLP",
+  "estudo": "PCA|road_condition|MLP|633c6f14",
+  "n_trials_completos": 62,
+  "n_trials_podados": 88,
+  "val_f1_procura": 0.43439683214181474,
+  "trial_melhor": 104,
+  "val_f1_base": 0.3686415688867572,
+  "teste_f1_media": 0.4374645453071039,
+  "teste_f1_std": 0.005635319396771383,
+  "teste_f1_por_seed": [
+    0.43559599701350127,
+    0.4369296790864982,
+    0.429106762461336,
+    0.4391537790287409,
+    0.44653650894544267
+  ],
+  "teste_accuracy_media": 0.568887162555836,
+  "treino_s_medio": 40.07398700714111,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 30,
+    "camadas": "512-256",
+    "activation": "tanh",
+    "alpha": 0.016737899538990093,
+    "solver": "adam",
+    "learning_rate_init": 0.00025400951782405883,
+    "batch_size": 64,
+    "pesos": "sqrt"
+  },
+  "importancias": {
+    "learning_rate_init": 0.3683,
+    "n_pcs": 0.2925,
+    "alpha": 0.2252,
+    "camadas": 0.0488,
+    "batch_size": 0.0287,
+    "pesos": 0.0196,
+    "solver": 0.0167,
+    "activation": 0.0002,
+    "lr_sgd": 0.0,
+    "momentum": 0.0,
+    "learning_rate_sgd": 0.0,
+    "nesterov": 0.0
+  },
+  "modelo_guardado": "models_otimizados\\pca_road_condition_mlp.joblib",
+  "duracao_estudo_s": 203.84107518196106
+}

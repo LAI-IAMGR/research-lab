@@ -1,0 +1,38 @@
+{
+  "dataset": "PCA",
+  "alvo": "speed_compliance",
+  "modelo": "Logistic Regression",
+  "estudo": "PCA|speed_compliance|Logistic Regression|633c6f14",
+  "n_trials_completos": 46,
+  "n_trials_podados": 104,
+  "val_f1_procura": 0.4459250638777516,
+  "trial_melhor": 0,
+  "val_f1_base": 0.4459250638777516,
+  "teste_f1_media": 0.42119546840703387,
+  "teste_f1_std": 0.0,
+  "teste_f1_por_seed": [
+    0.42119546840703387,
+    0.42119546840703387,
+    0.42119546840703387,
+    0.42119546840703387,
+    0.42119546840703387
+  ],
+  "teste_accuracy_media": 0.580325667282189,
+  "treino_s_medio": 0.4457871913909912,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 30,
+    "C": 1.0,
+    "l1_ratio": 0.0,
+    "class_weight": "balanced"
+  },
+  "importancias": {
+    "n_pcs": 0.6286,
+    "C": 0.362,
+    "l1_ratio": 0.0071,
+    "class_weight": 0.0022
+  },
+  "modelo_guardado": "models_otimizados\\pca_speed_compliance_logistic_regression.joblib",
+  "duracao_estudo_s": 35.20153999328613
+}

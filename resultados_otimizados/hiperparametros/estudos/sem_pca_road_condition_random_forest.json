@@ -1,0 +1,42 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "road_condition",
+  "modelo": "Random Forest",
+  "estudo": "Sem PCA|road_condition|Random Forest|ed25998e",
+  "n_trials_completos": 47,
+  "n_trials_podados": 103,
+  "val_f1_procura": 0.47001984671329083,
+  "trial_melhor": 78,
+  "val_f1_base": 0.4030904587718583,
+  "teste_f1_media": 0.47059123041084605,
+  "teste_f1_std": 0.001473033279806475,
+  "teste_f1_por_seed": [
+    0.4706747291547078,
+    0.47238170318308575,
+    0.472019617150269,
+    0.4686723791632663,
+    0.4692077234029017
+  ],
+  "teste_accuracy_media": 0.5642260633132647,
+  "treino_s_medio": 75.79176425933838,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_estimators": 950,
+    "max_depth": "None",
+    "min_samples_leaf": 12,
+    "max_features": "0.5",
+    "criterion": "entropy",
+    "class_weight": "balanced_subsample"
+  },
+  "importancias": {
+    "min_samples_leaf": 0.2362,
+    "criterion": 0.2315,
+    "n_estimators": 0.2056,
+    "max_features": 0.1474,
+    "max_depth": 0.1468,
+    "class_weight": 0.0324
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_road_condition_random_forest.joblib",
+  "duracao_estudo_s": 415.5402910709381
+}

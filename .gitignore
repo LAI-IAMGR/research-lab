@@ -228,4 +228,5 @@ datasets/previsoes/previsoes.csv
 # procura de hiperparâmetros (procurar_hiperparametros.py)
 procura_hp/
 models_otimizados/
+models_producao/
 procura.log

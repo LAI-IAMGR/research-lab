@@ -1,0 +1,53 @@
+{
+  "dataset": "PCA",
+  "alvo": "traffic_flow",
+  "modelo": "MLP",
+  "estudo": "PCA|traffic_flow|MLP|633c6f14",
+  "n_trials_completos": 76,
+  "n_trials_podados": 74,
+  "val_f1_procura": 0.7834964994536544,
+  "trial_melhor": 132,
+  "val_f1_base": 0.7572259654765293,
+  "teste_f1_media": 0.7914791099056752,
+  "teste_f1_std": 0.002632242205829817,
+  "teste_f1_por_seed": [
+    0.788991668969267,
+    0.7930622674911042,
+    0.7923615849049929,
+    0.7879424272346606,
+    0.7950376009283507
+  ],
+  "teste_accuracy_media": 0.8085729221118662,
+  "treino_s_medio": 97.4899833202362,
+  "seed_guardada": 42,
+  "epocas_guardado": null,
+  "parametros": {
+    "n_pcs": 27,
+    "camadas": "256-128-64",
+    "activation": "tanh",
+    "alpha": 1.042875426455164e-05,
+    "solver": "sgd",
+    "learning_rate_init": 0.07243522510784532,
+    "momentum": 0.6706511429056349,
+    "nesterov": true,
+    "learning_rate": "adaptive",
+    "batch_size": 200,
+    "pesos": "balanced"
+  },
+  "importancias": {
+    "learning_rate_init": 0.65,
+    "n_pcs": 0.0976,
+    "alpha": 0.0752,
+    "camadas": 0.0385,
+    "solver": 0.034,
+    "batch_size": 0.0337,
+    "lr_sgd": 0.0328,
+    "pesos": 0.017,
+    "momentum": 0.0168,
+    "learning_rate_sgd": 0.0033,
+    "nesterov": 0.0012,
+    "activation": 0.0
+  },
+  "modelo_guardado": "models_otimizados\\pca_traffic_flow_mlp.joblib",
+  "duracao_estudo_s": 493.95933628082275
+}

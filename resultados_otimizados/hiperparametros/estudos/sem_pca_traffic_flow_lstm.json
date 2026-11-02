@@ -1,0 +1,52 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "traffic_flow",
+  "modelo": "LSTM",
+  "estudo": "Sem PCA|traffic_flow|LSTM|ed25998e",
+  "n_trials_completos": 43,
+  "n_trials_podados": 17,
+  "val_f1_procura": 0.807272242605633,
+  "trial_melhor": 46,
+  "val_f1_base": 0.7905927276795586,
+  "teste_f1_media": 0.807781044447015,
+  "teste_f1_std": 0.0027344799773731214,
+  "teste_f1_por_seed": [
+    0.8054855142411727,
+    0.8038019736366376,
+    0.8088122446710697,
+    0.8095441295457695,
+    0.8112613601404256
+  ],
+  "teste_accuracy_media": 0.8252308764593135,
+  "treino_s_medio": 284.1921405315399,
+  "seed_guardada": 42,
+  "epocas_guardado": 43,
+  "parametros": {
+    "seq_len": 15,
+    "batch_size": 256,
+    "otimizador": "adamw",
+    "lr": 0.0022117791376646302,
+    "weight_decay": 0.05261523710484009,
+    "pesos": "balanced",
+    "label_smoothing": 0.13983556278596354,
+    "scheduler": "constante",
+    "dropout": 0.11354000790241946,
+    "hidden": 64,
+    "layers": 3
+  },
+  "importancias": {
+    "weight_decay": 0.5861,
+    "dropout": 0.1764,
+    "lr": 0.1454,
+    "seq_len": 0.0275,
+    "layers": 0.0219,
+    "hidden": 0.0216,
+    "label_smoothing": 0.0086,
+    "otimizador": 0.0061,
+    "batch_size": 0.0036,
+    "pesos": 0.0017,
+    "scheduler": 0.0011
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_traffic_flow_lstm.pt",
+  "duracao_estudo_s": 1455.40900015831
+}

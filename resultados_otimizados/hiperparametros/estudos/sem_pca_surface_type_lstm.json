@@ -1,0 +1,52 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "surface_type",
+  "modelo": "LSTM",
+  "estudo": "Sem PCA|surface_type|LSTM|ed25998e",
+  "n_trials_completos": 32,
+  "n_trials_podados": 28,
+  "val_f1_procura": 0.7870239146764999,
+  "trial_melhor": 56,
+  "val_f1_base": 0.6371616060335336,
+  "teste_f1_media": 0.5928086644229982,
+  "teste_f1_std": 0.00739260928136443,
+  "teste_f1_por_seed": [
+    0.5921180590221158,
+    0.596277546792707,
+    0.5787635883912862,
+    0.5983759658391813,
+    0.5985081620697007
+  ],
+  "teste_accuracy_media": 0.9782797858099063,
+  "treino_s_medio": 75.57124547958374,
+  "seed_guardada": 45,
+  "epocas_guardado": 12,
+  "parametros": {
+    "seq_len": 9,
+    "batch_size": 256,
+    "otimizador": "adamw",
+    "lr": 0.0027412198519679945,
+    "weight_decay": 7.469188468764508e-06,
+    "pesos": "sqrt",
+    "label_smoothing": 0.017867871330423238,
+    "scheduler": "constante",
+    "dropout": 0.04482947852367432,
+    "hidden": 32,
+    "layers": 2
+  },
+  "importancias": {
+    "lr": 0.5367,
+    "label_smoothing": 0.1996,
+    "dropout": 0.0558,
+    "weight_decay": 0.0516,
+    "batch_size": 0.0354,
+    "hidden": 0.0346,
+    "seq_len": 0.0306,
+    "layers": 0.03,
+    "otimizador": 0.0135,
+    "pesos": 0.0085,
+    "scheduler": 0.0037
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_surface_type_lstm.pt",
+  "duracao_estudo_s": 410.3138008117676
+}
