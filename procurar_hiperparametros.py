@@ -17,7 +17,7 @@ Para cada dataset (PCA / Sem PCA) x alvo x modelo há um estudo do optuna (TPE +
     1. procura: cada trial treina com uma configuração e é avaliado em VALIDAÇÃO, nunca no teste.
        - clássicos (Logistic Regression, Random Forest, MLP): F1 macro médio em --folds-classicos folds por sessão
          (StratifiedGroupKFold dentro do treino);
-       - sequência (CNN 1D, LSTM, CNN-LSTM, Transformer): F1 macro de validação da melhor época (early stopping),
+       - sequência (CNN 1D, LSTM, GRU, CNN-LSTM, Transformer): F1 macro de validação da melhor época (early stopping),
          em --folds-dl folds (1 = o mesmo split treino/validação do 04_treino.ipynb). As épocas más são podadas.
        O primeiro trial de cada estudo é a configuração do 04_treino.ipynb, para a procura partir do que já existe.
        Com PCA o número de componentes (as primeiras k) também é um hiperparâmetro.
@@ -97,6 +97,7 @@ BASE = {
             "batch_size": 200, "pesos": "none"},
     "CNN 1D": {"hidden": 64, "kernel": 3, "camadas": 2, "dropout": 0.3},
     "LSTM": {"hidden": 64, "layers": 2, "dropout": 0.3},
+    "GRU": {"hidden": 64, "layers": 2, "dropout": 0.3},
     "CNN-LSTM": {"hidden": 64, "kernel": 3, "dropout": 0.3},
     "Transformer": {"d_model": 64, "heads": 4, "layers": 2, "ff_mult": 2, "dropout": 0.2},
 }
@@ -104,6 +105,7 @@ BASE_TREINO_DL = {"seq_len": 9, "batch_size": 128, "otimizador": "adam", "lr": 1
                   "label_smoothing": 0.0, "scheduler": "constante"}
 ## HIPERPARÂMETROS QUE VÃO PARA O CONSTRUTOR DA REDE (O RESTO É DO TREINO)
 ARGS_REDE = {"CNN 1D": ["hidden", "kernel", "camadas", "dropout"], "LSTM": ["hidden", "layers", "dropout"],
+             "GRU": ["hidden", "layers", "dropout"],
              "CNN-LSTM": ["hidden", "kernel", "dropout"], "Transformer": ["d_model", "heads", "layers", "ff_mult", "dropout"]}
 
 
@@ -157,13 +159,13 @@ def espaco(trial, modelo, nome_ds, n_features):
         p["scheduler"] = s.suggest_categorical("scheduler", ["constante", "plateau", "cosseno"])
         ## REDE
         p["dropout"] = s.suggest_float("dropout", 0.0, 0.5)
-        if modelo in ("CNN 1D", "LSTM", "CNN-LSTM"):
+        if modelo in ("CNN 1D", "LSTM", "GRU", "CNN-LSTM"):
             p["hidden"] = s.suggest_categorical("hidden", [32, 64, 128, 256])
         if modelo in ("CNN 1D", "CNN-LSTM"):
             p["kernel"] = s.suggest_categorical("kernel", [3, 5, 7])
         if modelo == "CNN 1D":
             p["camadas"] = s.suggest_int("camadas", 1, 4)
-        if modelo == "LSTM":
+        if modelo in ("LSTM", "GRU"):
             p["layers"] = s.suggest_int("layers", 1, 3)
         if modelo == "Transformer":
             p["d_model"] = s.suggest_categorical("d_model", [32, 64, 128])

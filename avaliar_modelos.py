@@ -45,7 +45,7 @@ DATASETS = {
     "Sem PCA": "datasets/processados/sem_pca.csv",
 }
 TARGETS = ["road_group", "surface_type", "road_condition", "speed_compliance", "traffic_flow"]
-MODELOS = ["Logistic Regression", "Random Forest", "MLP", "CNN 1D", "LSTM", "CNN-LSTM", "Transformer"]
+MODELOS = ["Logistic Regression", "Random Forest", "MLP", "CNN 1D", "LSTM", "GRU", "CNN-LSTM", "Transformer"]
 GROUP_COL = "session_id"
 SPLIT_COL = "split"
 BATCH_SIZE = 512
@@ -89,6 +89,18 @@ class LSTMNet(nn.Module):
         return self.head(h[:, x.shape[1] // 2])
 
 
+class GRUNet(nn.Module):
+    def __init__(self, n_feat, n_classes, hidden=64, layers=2, dropout=0.3):
+        super().__init__()
+        self.gru = nn.GRU(n_feat, hidden, num_layers=layers, batch_first=True, bidirectional=True,
+                          dropout=dropout if layers > 1 else 0)
+        self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(2 * hidden, n_classes))
+
+    def forward(self, x):
+        h, _ = self.gru(x)
+        return self.head(h[:, x.shape[1] // 2])
+
+
 class CNNLSTM(nn.Module):
     def __init__(self, n_feat, n_classes, hidden=64, dropout=0.3, kernel=3):
         super().__init__()
@@ -118,7 +130,7 @@ class TransformerNet(nn.Module):
         return self.head(h[:, x.shape[1] // 2])
 
 
-ARQUITETURAS = {"CNN 1D": CNN1D, "LSTM": LSTMNet, "CNN-LSTM": CNNLSTM, "Transformer": TransformerNet}
+ARQUITETURAS = {"CNN 1D": CNN1D, "LSTM": LSTMNet, "GRU": GRUNet, "CNN-LSTM": CNNLSTM, "Transformer": TransformerNet}
 
 
 def construir_modelo(guardado):
