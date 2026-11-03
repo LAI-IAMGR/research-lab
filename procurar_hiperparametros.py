@@ -7,6 +7,8 @@ Uso (no environment iamgr, na raiz do repositório; precisa do optuna: pip insta
     python procurar_hiperparametros.py --pipeline limpeza    # refaz primeiro o pipeline a partir de um passo
     python procurar_hiperparametros.py --modelos LSTM "CNN-LSTM" --alvos road_group   # só uma parte
     python procurar_hiperparametros.py --so-final            # sem procurar mais: treino final com o melhor de cada estudo
+    python procurar_hiperparametros.py --so-resumo           # sem treinar nada: só as tabelas e os gráficos (antes vs depois
+                                                             # e o avaliar_modelos.py) dos estudos e modelos que já existem
     python procurar_hiperparametros.py --retreinar           # o que o cron corre: treina os modelos do prever.py nos dados
                                                              # atuais com os hiperparâmetros guardados, em models_producao/
 
@@ -613,6 +615,8 @@ def main():
     parser.add_argument("--so-final", action="store_true", help="não procura mais: só o treino final com o melhor de cada estudo")
     parser.add_argument("--retreinar", action="store_true",
                         help="sem procura: treina os modelos do prever.py nos dados atuais com os hiperparâmetros guardados")
+    parser.add_argument("--so-resumo", action="store_true",
+                        help="não treina nada: só as tabelas e os gráficos dos estudos e modelos que já existem")
     parser.add_argument("--sem-avaliar", action="store_true", help="não corre o avaliar_modelos.py no fim")
     parser.add_argument("--pipeline", choices=["fetch", "sessoes", "limpeza"], help="corre primeiro o run_pipeline.py desde este passo")
     parser.add_argument("--rapido", action="store_true",
@@ -648,7 +652,7 @@ def main():
         return
 
     ## OS DL PRIMEIRO: SÃO OS MAIS LENTOS, ASSIM OS WORKERS ACABAM MAIS AO MESMO TEMPO
-    tarefas = [(ds, t, m) for m in sorted(args.modelos, key=lambda m: m in CLASSICOS)
+    tarefas = [] if args.so_resumo else [(ds, t, m) for m in sorted(args.modelos, key=lambda m: m in CLASSICOS)
                for ds in args.datasets for t in args.alvos if (RAIZ / DATASETS[ds]).exists()]
     print(f"{len(tarefas)} estudos | {args.workers} workers x {args.threads} threads | device {DEVICE} | "
           f"trials: clássicos {args.trials_classicos}, DL {args.trials_dl}", flush=True)

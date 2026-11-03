@@ -1,0 +1,793 @@
+﻿dataset,alvo,modelo,hiperparametro,importancia
+PCA,road_condition,CNN 1D,lr,0.5724
+PCA,road_condition,CNN 1D,camadas,0.1223
+PCA,road_condition,CNN 1D,dropout,0.112
+PCA,road_condition,CNN 1D,weight_decay,0.09
+PCA,road_condition,CNN 1D,label_smoothing,0.05
+PCA,road_condition,CNN 1D,pesos,0.0188
+PCA,road_condition,CNN 1D,seq_len,0.0148
+PCA,road_condition,CNN 1D,n_pcs,0.0107
+PCA,road_condition,CNN 1D,hidden,0.0037
+PCA,road_condition,CNN 1D,batch_size,0.0022
+PCA,road_condition,CNN 1D,otimizador,0.002
+PCA,road_condition,CNN 1D,kernel,0.001
+PCA,road_condition,CNN 1D,scheduler,0.0001
+PCA,road_condition,CNN 1D,lr_sgd,0.0
+PCA,road_condition,CNN 1D,momentum,0.0
+PCA,road_condition,CNN 1D,nesterov,0.0
+PCA,road_condition,CNN-LSTM,dropout,0.4623
+PCA,road_condition,CNN-LSTM,n_pcs,0.1839
+PCA,road_condition,CNN-LSTM,batch_size,0.103
+PCA,road_condition,CNN-LSTM,pesos,0.0887
+PCA,road_condition,CNN-LSTM,weight_decay,0.067
+PCA,road_condition,CNN-LSTM,scheduler,0.0337
+PCA,road_condition,CNN-LSTM,otimizador,0.0143
+PCA,road_condition,CNN-LSTM,lr,0.0127
+PCA,road_condition,CNN-LSTM,seq_len,0.0125
+PCA,road_condition,CNN-LSTM,label_smoothing,0.0111
+PCA,road_condition,CNN-LSTM,hidden,0.0069
+PCA,road_condition,CNN-LSTM,kernel,0.0039
+PCA,road_condition,CNN-LSTM,momentum,0.0
+PCA,road_condition,CNN-LSTM,lr_sgd,0.0
+PCA,road_condition,CNN-LSTM,nesterov,0.0
+PCA,road_condition,Logistic Regression,C,0.6843
+PCA,road_condition,Logistic Regression,n_pcs,0.2942
+PCA,road_condition,Logistic Regression,l1_ratio,0.0176
+PCA,road_condition,Logistic Regression,class_weight,0.0039
+PCA,road_condition,LSTM,weight_decay,0.5803
+PCA,road_condition,LSTM,n_pcs,0.1191
+PCA,road_condition,LSTM,dropout,0.0932
+PCA,road_condition,LSTM,label_smoothing,0.0716
+PCA,road_condition,LSTM,otimizador,0.0387
+PCA,road_condition,LSTM,seq_len,0.0279
+PCA,road_condition,LSTM,lr,0.022
+PCA,road_condition,LSTM,batch_size,0.0167
+PCA,road_condition,LSTM,layers,0.0132
+PCA,road_condition,LSTM,hidden,0.0073
+PCA,road_condition,LSTM,scheduler,0.0072
+PCA,road_condition,LSTM,pesos,0.0028
+PCA,road_condition,LSTM,nesterov,0.0
+PCA,road_condition,LSTM,momentum,0.0
+PCA,road_condition,LSTM,lr_sgd,0.0
+PCA,road_condition,MLP,learning_rate_init,0.3683
+PCA,road_condition,MLP,n_pcs,0.2925
+PCA,road_condition,MLP,alpha,0.2252
+PCA,road_condition,MLP,camadas,0.0488
+PCA,road_condition,MLP,batch_size,0.0287
+PCA,road_condition,MLP,pesos,0.0196
+PCA,road_condition,MLP,solver,0.0167
+PCA,road_condition,MLP,activation,0.0002
+PCA,road_condition,MLP,lr_sgd,0.0
+PCA,road_condition,MLP,momentum,0.0
+PCA,road_condition,MLP,learning_rate_sgd,0.0
+PCA,road_condition,MLP,nesterov,0.0
+PCA,road_condition,Random Forest,n_pcs,0.8473
+PCA,road_condition,Random Forest,n_estimators,0.0901
+PCA,road_condition,Random Forest,max_features,0.028
+PCA,road_condition,Random Forest,min_samples_leaf,0.0181
+PCA,road_condition,Random Forest,max_depth,0.0108
+PCA,road_condition,Random Forest,class_weight,0.0053
+PCA,road_condition,Random Forest,criterion,0.0003
+PCA,road_condition,Transformer,n_pcs,0.3846
+PCA,road_condition,Transformer,dropout,0.2009
+PCA,road_condition,Transformer,layers,0.1127
+PCA,road_condition,Transformer,weight_decay,0.0779
+PCA,road_condition,Transformer,label_smoothing,0.0715
+PCA,road_condition,Transformer,heads,0.0447
+PCA,road_condition,Transformer,seq_len,0.0266
+PCA,road_condition,Transformer,lr,0.0225
+PCA,road_condition,Transformer,batch_size,0.0197
+PCA,road_condition,Transformer,otimizador,0.0165
+PCA,road_condition,Transformer,pesos,0.0067
+PCA,road_condition,Transformer,scheduler,0.0067
+PCA,road_condition,Transformer,d_model,0.0061
+PCA,road_condition,Transformer,ff_mult,0.0028
+PCA,road_condition,Transformer,nesterov,0.0
+PCA,road_condition,Transformer,momentum,0.0
+PCA,road_condition,Transformer,lr_sgd,0.0
+PCA,road_group,CNN 1D,dropout,0.305
+PCA,road_group,CNN 1D,lr_sgd,0.1884
+PCA,road_group,CNN 1D,camadas,0.144
+PCA,road_group,CNN 1D,n_pcs,0.1054
+PCA,road_group,CNN 1D,weight_decay,0.084
+PCA,road_group,CNN 1D,label_smoothing,0.0522
+PCA,road_group,CNN 1D,momentum,0.0426
+PCA,road_group,CNN 1D,pesos,0.0319
+PCA,road_group,CNN 1D,seq_len,0.014
+PCA,road_group,CNN 1D,hidden,0.0135
+PCA,road_group,CNN 1D,batch_size,0.008
+PCA,road_group,CNN 1D,kernel,0.0041
+PCA,road_group,CNN 1D,otimizador,0.0041
+PCA,road_group,CNN 1D,scheduler,0.002
+PCA,road_group,CNN 1D,nesterov,0.001
+PCA,road_group,CNN 1D,lr,0.0
+PCA,road_group,CNN-LSTM,lr,0.4022
+PCA,road_group,CNN-LSTM,dropout,0.1556
+PCA,road_group,CNN-LSTM,n_pcs,0.1392
+PCA,road_group,CNN-LSTM,weight_decay,0.1163
+PCA,road_group,CNN-LSTM,label_smoothing,0.078
+PCA,road_group,CNN-LSTM,seq_len,0.0434
+PCA,road_group,CNN-LSTM,pesos,0.0213
+PCA,road_group,CNN-LSTM,batch_size,0.0182
+PCA,road_group,CNN-LSTM,otimizador,0.0109
+PCA,road_group,CNN-LSTM,hidden,0.008
+PCA,road_group,CNN-LSTM,kernel,0.0044
+PCA,road_group,CNN-LSTM,scheduler,0.0025
+PCA,road_group,CNN-LSTM,momentum,0.0
+PCA,road_group,CNN-LSTM,lr_sgd,0.0
+PCA,road_group,CNN-LSTM,nesterov,0.0
+PCA,road_group,Logistic Regression,n_pcs,0.9349
+PCA,road_group,Logistic Regression,l1_ratio,0.0502
+PCA,road_group,Logistic Regression,C,0.0149
+PCA,road_group,Logistic Regression,class_weight,0.0
+PCA,road_group,MLP,n_pcs,0.627
+PCA,road_group,MLP,learning_rate_init,0.2197
+PCA,road_group,MLP,alpha,0.1221
+PCA,road_group,MLP,camadas,0.0113
+PCA,road_group,MLP,pesos,0.0096
+PCA,road_group,MLP,batch_size,0.0083
+PCA,road_group,MLP,solver,0.0017
+PCA,road_group,MLP,activation,0.0002
+PCA,road_group,MLP,nesterov,0.0
+PCA,road_group,MLP,learning_rate_sgd,0.0
+PCA,road_group,MLP,lr_sgd,0.0
+PCA,road_group,MLP,momentum,0.0
+PCA,road_group,Random Forest,n_pcs,0.5605
+PCA,road_group,Random Forest,n_estimators,0.2733
+PCA,road_group,Random Forest,min_samples_leaf,0.0924
+PCA,road_group,Random Forest,criterion,0.0347
+PCA,road_group,Random Forest,max_features,0.0198
+PCA,road_group,Random Forest,max_depth,0.0186
+PCA,road_group,Random Forest,class_weight,0.0007
+PCA,road_group,Transformer,label_smoothing,0.337
+PCA,road_group,Transformer,dropout,0.2394
+PCA,road_group,Transformer,n_pcs,0.1713
+PCA,road_group,Transformer,weight_decay,0.0964
+PCA,road_group,Transformer,layers,0.0798
+PCA,road_group,Transformer,lr,0.0395
+PCA,road_group,Transformer,seq_len,0.0139
+PCA,road_group,Transformer,pesos,0.0051
+PCA,road_group,Transformer,batch_size,0.0049
+PCA,road_group,Transformer,otimizador,0.0047
+PCA,road_group,Transformer,scheduler,0.0045
+PCA,road_group,Transformer,heads,0.0016
+PCA,road_group,Transformer,d_model,0.0011
+PCA,road_group,Transformer,ff_mult,0.0008
+PCA,road_group,Transformer,nesterov,0.0
+PCA,road_group,Transformer,momentum,0.0
+PCA,road_group,Transformer,lr_sgd,0.0
+PCA,speed_compliance,CNN 1D,n_pcs,0.2999
+PCA,speed_compliance,CNN 1D,camadas,0.2061
+PCA,speed_compliance,CNN 1D,label_smoothing,0.1178
+PCA,speed_compliance,CNN 1D,weight_decay,0.1167
+PCA,speed_compliance,CNN 1D,lr_sgd,0.0865
+PCA,speed_compliance,CNN 1D,momentum,0.0759
+PCA,speed_compliance,CNN 1D,seq_len,0.0335
+PCA,speed_compliance,CNN 1D,kernel,0.027
+PCA,speed_compliance,CNN 1D,batch_size,0.0125
+PCA,speed_compliance,CNN 1D,hidden,0.0103
+PCA,speed_compliance,CNN 1D,dropout,0.0061
+PCA,speed_compliance,CNN 1D,otimizador,0.0035
+PCA,speed_compliance,CNN 1D,scheduler,0.0035
+PCA,speed_compliance,CNN 1D,nesterov,0.0005
+PCA,speed_compliance,CNN 1D,pesos,0.0002
+PCA,speed_compliance,CNN 1D,lr,0.0
+PCA,speed_compliance,CNN-LSTM,label_smoothing,0.3376
+PCA,speed_compliance,CNN-LSTM,n_pcs,0.2222
+PCA,speed_compliance,CNN-LSTM,lr,0.2025
+PCA,speed_compliance,CNN-LSTM,weight_decay,0.0623
+PCA,speed_compliance,CNN-LSTM,dropout,0.0607
+PCA,speed_compliance,CNN-LSTM,seq_len,0.0518
+PCA,speed_compliance,CNN-LSTM,batch_size,0.017
+PCA,speed_compliance,CNN-LSTM,otimizador,0.016
+PCA,speed_compliance,CNN-LSTM,kernel,0.0136
+PCA,speed_compliance,CNN-LSTM,pesos,0.0105
+PCA,speed_compliance,CNN-LSTM,hidden,0.0034
+PCA,speed_compliance,CNN-LSTM,scheduler,0.0024
+PCA,speed_compliance,CNN-LSTM,nesterov,0.0
+PCA,speed_compliance,CNN-LSTM,lr_sgd,0.0
+PCA,speed_compliance,CNN-LSTM,momentum,0.0
+PCA,speed_compliance,Logistic Regression,n_pcs,0.6286
+PCA,speed_compliance,Logistic Regression,C,0.362
+PCA,speed_compliance,Logistic Regression,l1_ratio,0.0071
+PCA,speed_compliance,Logistic Regression,class_weight,0.0022
+PCA,speed_compliance,LSTM,lr_sgd,0.4669
+PCA,speed_compliance,LSTM,momentum,0.348
+PCA,speed_compliance,LSTM,n_pcs,0.1114
+PCA,speed_compliance,LSTM,weight_decay,0.0212
+PCA,speed_compliance,LSTM,lr,0.0147
+PCA,speed_compliance,LSTM,label_smoothing,0.012
+PCA,speed_compliance,LSTM,dropout,0.0086
+PCA,speed_compliance,LSTM,seq_len,0.0057
+PCA,speed_compliance,LSTM,layers,0.0031
+PCA,speed_compliance,LSTM,otimizador,0.0026
+PCA,speed_compliance,LSTM,batch_size,0.0023
+PCA,speed_compliance,LSTM,pesos,0.0013
+PCA,speed_compliance,LSTM,hidden,0.001
+PCA,speed_compliance,LSTM,nesterov,0.0009
+PCA,speed_compliance,LSTM,scheduler,0.0003
+PCA,speed_compliance,MLP,lr_sgd,0.3617
+PCA,speed_compliance,MLP,momentum,0.3097
+PCA,speed_compliance,MLP,n_pcs,0.0702
+PCA,speed_compliance,MLP,camadas,0.0687
+PCA,speed_compliance,MLP,learning_rate_init,0.0644
+PCA,speed_compliance,MLP,alpha,0.0538
+PCA,speed_compliance,MLP,batch_size,0.0289
+PCA,speed_compliance,MLP,solver,0.0195
+PCA,speed_compliance,MLP,pesos,0.0168
+PCA,speed_compliance,MLP,activation,0.0036
+PCA,speed_compliance,MLP,learning_rate_sgd,0.0028
+PCA,speed_compliance,MLP,nesterov,0.0
+PCA,speed_compliance,Random Forest,n_estimators,0.3771
+PCA,speed_compliance,Random Forest,n_pcs,0.2684
+PCA,speed_compliance,Random Forest,max_depth,0.1316
+PCA,speed_compliance,Random Forest,min_samples_leaf,0.122
+PCA,speed_compliance,Random Forest,max_features,0.0483
+PCA,speed_compliance,Random Forest,class_weight,0.0371
+PCA,speed_compliance,Random Forest,criterion,0.0154
+PCA,speed_compliance,Transformer,weight_decay,0.3311
+PCA,speed_compliance,Transformer,n_pcs,0.2795
+PCA,speed_compliance,Transformer,dropout,0.1024
+PCA,speed_compliance,Transformer,layers,0.0988
+PCA,speed_compliance,Transformer,label_smoothing,0.0465
+PCA,speed_compliance,Transformer,lr,0.0412
+PCA,speed_compliance,Transformer,pesos,0.0261
+PCA,speed_compliance,Transformer,seq_len,0.0246
+PCA,speed_compliance,Transformer,batch_size,0.02
+PCA,speed_compliance,Transformer,heads,0.013
+PCA,speed_compliance,Transformer,d_model,0.009
+PCA,speed_compliance,Transformer,otimizador,0.0027
+PCA,speed_compliance,Transformer,scheduler,0.0026
+PCA,speed_compliance,Transformer,ff_mult,0.0024
+PCA,speed_compliance,Transformer,lr_sgd,0.0
+PCA,speed_compliance,Transformer,nesterov,0.0
+PCA,speed_compliance,Transformer,momentum,0.0
+PCA,surface_type,CNN 1D,dropout,0.2628
+PCA,surface_type,CNN 1D,n_pcs,0.1996
+PCA,surface_type,CNN 1D,lr,0.0977
+PCA,surface_type,CNN 1D,weight_decay,0.0934
+PCA,surface_type,CNN 1D,camadas,0.0807
+PCA,surface_type,CNN 1D,scheduler,0.0716
+PCA,surface_type,CNN 1D,seq_len,0.0589
+PCA,surface_type,CNN 1D,label_smoothing,0.0385
+PCA,surface_type,CNN 1D,hidden,0.0344
+PCA,surface_type,CNN 1D,batch_size,0.0253
+PCA,surface_type,CNN 1D,pesos,0.0175
+PCA,surface_type,CNN 1D,otimizador,0.0159
+PCA,surface_type,CNN 1D,kernel,0.0035
+PCA,surface_type,CNN 1D,lr_sgd,0.0
+PCA,surface_type,CNN 1D,nesterov,0.0
+PCA,surface_type,CNN 1D,momentum,0.0
+PCA,surface_type,CNN-LSTM,n_pcs,0.3658
+PCA,surface_type,CNN-LSTM,weight_decay,0.183
+PCA,surface_type,CNN-LSTM,label_smoothing,0.1444
+PCA,surface_type,CNN-LSTM,lr,0.1394
+PCA,surface_type,CNN-LSTM,seq_len,0.0401
+PCA,surface_type,CNN-LSTM,hidden,0.0328
+PCA,surface_type,CNN-LSTM,pesos,0.0275
+PCA,surface_type,CNN-LSTM,batch_size,0.0227
+PCA,surface_type,CNN-LSTM,otimizador,0.0189
+PCA,surface_type,CNN-LSTM,dropout,0.0115
+PCA,surface_type,CNN-LSTM,scheduler,0.0097
+PCA,surface_type,CNN-LSTM,kernel,0.0041
+PCA,surface_type,CNN-LSTM,momentum,0.0
+PCA,surface_type,CNN-LSTM,nesterov,0.0
+PCA,surface_type,CNN-LSTM,lr_sgd,0.0
+PCA,surface_type,Logistic Regression,n_pcs,0.8893
+PCA,surface_type,Logistic Regression,l1_ratio,0.0718
+PCA,surface_type,Logistic Regression,C,0.0386
+PCA,surface_type,Logistic Regression,class_weight,0.0003
+PCA,surface_type,LSTM,n_pcs,0.7937
+PCA,surface_type,LSTM,dropout,0.0558
+PCA,surface_type,LSTM,seq_len,0.0331
+PCA,surface_type,LSTM,weight_decay,0.0285
+PCA,surface_type,LSTM,layers,0.025
+PCA,surface_type,LSTM,hidden,0.0134
+PCA,surface_type,LSTM,label_smoothing,0.0119
+PCA,surface_type,LSTM,pesos,0.0115
+PCA,surface_type,LSTM,lr,0.0106
+PCA,surface_type,LSTM,scheduler,0.0103
+PCA,surface_type,LSTM,batch_size,0.0044
+PCA,surface_type,LSTM,otimizador,0.0016
+PCA,surface_type,LSTM,momentum,0.0
+PCA,surface_type,LSTM,nesterov,0.0
+PCA,surface_type,LSTM,lr_sgd,0.0
+PCA,surface_type,MLP,lr_sgd,0.3735
+PCA,surface_type,MLP,momentum,0.279
+PCA,surface_type,MLP,learning_rate_init,0.1885
+PCA,surface_type,MLP,alpha,0.0898
+PCA,surface_type,MLP,n_pcs,0.0202
+PCA,surface_type,MLP,pesos,0.02
+PCA,surface_type,MLP,batch_size,0.011
+PCA,surface_type,MLP,camadas,0.0107
+PCA,surface_type,MLP,activation,0.0034
+PCA,surface_type,MLP,learning_rate_sgd,0.0031
+PCA,surface_type,MLP,nesterov,0.0009
+PCA,surface_type,MLP,solver,0.0001
+PCA,surface_type,Random Forest,n_pcs,0.7904
+PCA,surface_type,Random Forest,max_features,0.0794
+PCA,surface_type,Random Forest,min_samples_leaf,0.0447
+PCA,surface_type,Random Forest,n_estimators,0.0377
+PCA,surface_type,Random Forest,max_depth,0.03
+PCA,surface_type,Random Forest,class_weight,0.0177
+PCA,surface_type,Random Forest,criterion,0.0
+PCA,surface_type,Transformer,lr,0.1972
+PCA,surface_type,Transformer,dropout,0.1529
+PCA,surface_type,Transformer,n_pcs,0.1385
+PCA,surface_type,Transformer,label_smoothing,0.1369
+PCA,surface_type,Transformer,layers,0.1172
+PCA,surface_type,Transformer,weight_decay,0.0875
+PCA,surface_type,Transformer,otimizador,0.0551
+PCA,surface_type,Transformer,seq_len,0.0458
+PCA,surface_type,Transformer,scheduler,0.0311
+PCA,surface_type,Transformer,batch_size,0.016
+PCA,surface_type,Transformer,pesos,0.0088
+PCA,surface_type,Transformer,heads,0.0065
+PCA,surface_type,Transformer,ff_mult,0.0056
+PCA,surface_type,Transformer,d_model,0.0007
+PCA,surface_type,Transformer,nesterov,0.0
+PCA,surface_type,Transformer,lr_sgd,0.0
+PCA,surface_type,Transformer,momentum,0.0
+PCA,traffic_flow,CNN 1D,n_pcs,0.478
+PCA,traffic_flow,CNN 1D,lr,0.2993
+PCA,traffic_flow,CNN 1D,label_smoothing,0.0494
+PCA,traffic_flow,CNN 1D,dropout,0.0485
+PCA,traffic_flow,CNN 1D,camadas,0.0403
+PCA,traffic_flow,CNN 1D,pesos,0.0241
+PCA,traffic_flow,CNN 1D,weight_decay,0.0204
+PCA,traffic_flow,CNN 1D,seq_len,0.0197
+PCA,traffic_flow,CNN 1D,hidden,0.0099
+PCA,traffic_flow,CNN 1D,scheduler,0.0041
+PCA,traffic_flow,CNN 1D,batch_size,0.0035
+PCA,traffic_flow,CNN 1D,otimizador,0.0028
+PCA,traffic_flow,CNN 1D,kernel,0.0001
+PCA,traffic_flow,CNN 1D,lr_sgd,0.0
+PCA,traffic_flow,CNN 1D,nesterov,0.0
+PCA,traffic_flow,CNN 1D,momentum,0.0
+PCA,traffic_flow,CNN-LSTM,n_pcs,0.5836
+PCA,traffic_flow,CNN-LSTM,dropout,0.2447
+PCA,traffic_flow,CNN-LSTM,lr,0.0407
+PCA,traffic_flow,CNN-LSTM,label_smoothing,0.0351
+PCA,traffic_flow,CNN-LSTM,seq_len,0.0301
+PCA,traffic_flow,CNN-LSTM,otimizador,0.0171
+PCA,traffic_flow,CNN-LSTM,batch_size,0.0144
+PCA,traffic_flow,CNN-LSTM,hidden,0.0094
+PCA,traffic_flow,CNN-LSTM,weight_decay,0.0093
+PCA,traffic_flow,CNN-LSTM,kernel,0.0075
+PCA,traffic_flow,CNN-LSTM,scheduler,0.0069
+PCA,traffic_flow,CNN-LSTM,pesos,0.0013
+PCA,traffic_flow,CNN-LSTM,momentum,0.0
+PCA,traffic_flow,CNN-LSTM,lr_sgd,0.0
+PCA,traffic_flow,CNN-LSTM,nesterov,0.0
+PCA,traffic_flow,Logistic Regression,C,0.6677
+PCA,traffic_flow,Logistic Regression,n_pcs,0.3159
+PCA,traffic_flow,Logistic Regression,l1_ratio,0.0103
+PCA,traffic_flow,Logistic Regression,class_weight,0.0061
+PCA,traffic_flow,LSTM,lr_sgd,0.2767
+PCA,traffic_flow,LSTM,lr,0.2384
+PCA,traffic_flow,LSTM,dropout,0.1292
+PCA,traffic_flow,LSTM,momentum,0.0992
+PCA,traffic_flow,LSTM,weight_decay,0.0838
+PCA,traffic_flow,LSTM,otimizador,0.0438
+PCA,traffic_flow,LSTM,nesterov,0.0312
+PCA,traffic_flow,LSTM,seq_len,0.029
+PCA,traffic_flow,LSTM,label_smoothing,0.0224
+PCA,traffic_flow,LSTM,n_pcs,0.018
+PCA,traffic_flow,LSTM,layers,0.0086
+PCA,traffic_flow,LSTM,batch_size,0.008
+PCA,traffic_flow,LSTM,hidden,0.0057
+PCA,traffic_flow,LSTM,pesos,0.005
+PCA,traffic_flow,LSTM,scheduler,0.0011
+PCA,traffic_flow,MLP,learning_rate_init,0.65
+PCA,traffic_flow,MLP,n_pcs,0.0976
+PCA,traffic_flow,MLP,alpha,0.0752
+PCA,traffic_flow,MLP,camadas,0.0385
+PCA,traffic_flow,MLP,solver,0.034
+PCA,traffic_flow,MLP,batch_size,0.0337
+PCA,traffic_flow,MLP,lr_sgd,0.0328
+PCA,traffic_flow,MLP,pesos,0.017
+PCA,traffic_flow,MLP,momentum,0.0168
+PCA,traffic_flow,MLP,learning_rate_sgd,0.0033
+PCA,traffic_flow,MLP,nesterov,0.0012
+PCA,traffic_flow,MLP,activation,0.0
+PCA,traffic_flow,Random Forest,n_pcs,0.6082
+PCA,traffic_flow,Random Forest,n_estimators,0.2125
+PCA,traffic_flow,Random Forest,min_samples_leaf,0.0883
+PCA,traffic_flow,Random Forest,max_depth,0.0452
+PCA,traffic_flow,Random Forest,max_features,0.035
+PCA,traffic_flow,Random Forest,class_weight,0.0103
+PCA,traffic_flow,Random Forest,criterion,0.0005
+PCA,traffic_flow,Transformer,n_pcs,0.3214
+PCA,traffic_flow,Transformer,dropout,0.2694
+PCA,traffic_flow,Transformer,weight_decay,0.1303
+PCA,traffic_flow,Transformer,label_smoothing,0.1226
+PCA,traffic_flow,Transformer,layers,0.0633
+PCA,traffic_flow,Transformer,seq_len,0.0237
+PCA,traffic_flow,Transformer,otimizador,0.0227
+PCA,traffic_flow,Transformer,lr,0.0123
+PCA,traffic_flow,Transformer,batch_size,0.0117
+PCA,traffic_flow,Transformer,pesos,0.0114
+PCA,traffic_flow,Transformer,ff_mult,0.0038
+PCA,traffic_flow,Transformer,heads,0.0036
+PCA,traffic_flow,Transformer,scheduler,0.0026
+PCA,traffic_flow,Transformer,d_model,0.0013
+PCA,traffic_flow,Transformer,nesterov,0.0
+PCA,traffic_flow,Transformer,momentum,0.0
+PCA,traffic_flow,Transformer,lr_sgd,0.0
+Sem PCA,road_condition,CNN 1D,lr,0.7604
+Sem PCA,road_condition,CNN 1D,dropout,0.0577
+Sem PCA,road_condition,CNN 1D,label_smoothing,0.0465
+Sem PCA,road_condition,CNN 1D,camadas,0.0295
+Sem PCA,road_condition,CNN 1D,weight_decay,0.0269
+Sem PCA,road_condition,CNN 1D,otimizador,0.0221
+Sem PCA,road_condition,CNN 1D,seq_len,0.0177
+Sem PCA,road_condition,CNN 1D,batch_size,0.0136
+Sem PCA,road_condition,CNN 1D,hidden,0.0097
+Sem PCA,road_condition,CNN 1D,kernel,0.0095
+Sem PCA,road_condition,CNN 1D,pesos,0.0058
+Sem PCA,road_condition,CNN 1D,scheduler,0.0005
+Sem PCA,road_condition,CNN 1D,lr_sgd,0.0
+Sem PCA,road_condition,CNN 1D,momentum,0.0
+Sem PCA,road_condition,CNN 1D,nesterov,0.0
+Sem PCA,road_condition,CNN-LSTM,weight_decay,0.271
+Sem PCA,road_condition,CNN-LSTM,label_smoothing,0.2666
+Sem PCA,road_condition,CNN-LSTM,lr,0.2586
+Sem PCA,road_condition,CNN-LSTM,dropout,0.1016
+Sem PCA,road_condition,CNN-LSTM,seq_len,0.0346
+Sem PCA,road_condition,CNN-LSTM,batch_size,0.0195
+Sem PCA,road_condition,CNN-LSTM,hidden,0.0149
+Sem PCA,road_condition,CNN-LSTM,otimizador,0.0145
+Sem PCA,road_condition,CNN-LSTM,pesos,0.012
+Sem PCA,road_condition,CNN-LSTM,scheduler,0.0037
+Sem PCA,road_condition,CNN-LSTM,kernel,0.0031
+Sem PCA,road_condition,CNN-LSTM,nesterov,0.0
+Sem PCA,road_condition,CNN-LSTM,momentum,0.0
+Sem PCA,road_condition,CNN-LSTM,lr_sgd,0.0
+Sem PCA,road_condition,Logistic Regression,C,0.9358
+Sem PCA,road_condition,Logistic Regression,l1_ratio,0.0613
+Sem PCA,road_condition,Logistic Regression,class_weight,0.0029
+Sem PCA,road_condition,LSTM,dropout,0.4157
+Sem PCA,road_condition,LSTM,weight_decay,0.3801
+Sem PCA,road_condition,LSTM,label_smoothing,0.0755
+Sem PCA,road_condition,LSTM,seq_len,0.0322
+Sem PCA,road_condition,LSTM,batch_size,0.0223
+Sem PCA,road_condition,LSTM,layers,0.0218
+Sem PCA,road_condition,LSTM,scheduler,0.0174
+Sem PCA,road_condition,LSTM,hidden,0.0132
+Sem PCA,road_condition,LSTM,otimizador,0.0116
+Sem PCA,road_condition,LSTM,pesos,0.0065
+Sem PCA,road_condition,LSTM,lr,0.0036
+Sem PCA,road_condition,MLP,learning_rate_init,0.8893
+Sem PCA,road_condition,MLP,alpha,0.0724
+Sem PCA,road_condition,MLP,batch_size,0.0162
+Sem PCA,road_condition,MLP,camadas,0.0158
+Sem PCA,road_condition,MLP,pesos,0.0061
+Sem PCA,road_condition,MLP,activation,0.0002
+Sem PCA,road_condition,MLP,solver,0.0
+Sem PCA,road_condition,MLP,momentum,0.0
+Sem PCA,road_condition,MLP,learning_rate_sgd,0.0
+Sem PCA,road_condition,MLP,lr_sgd,0.0
+Sem PCA,road_condition,MLP,nesterov,0.0
+Sem PCA,road_condition,Random Forest,min_samples_leaf,0.2362
+Sem PCA,road_condition,Random Forest,criterion,0.2315
+Sem PCA,road_condition,Random Forest,n_estimators,0.2056
+Sem PCA,road_condition,Random Forest,max_features,0.1474
+Sem PCA,road_condition,Random Forest,max_depth,0.1468
+Sem PCA,road_condition,Random Forest,class_weight,0.0324
+Sem PCA,road_condition,Transformer,weight_decay,0.8269
+Sem PCA,road_condition,Transformer,lr,0.0898
+Sem PCA,road_condition,Transformer,batch_size,0.0272
+Sem PCA,road_condition,Transformer,label_smoothing,0.0136
+Sem PCA,road_condition,Transformer,seq_len,0.011
+Sem PCA,road_condition,Transformer,scheduler,0.01
+Sem PCA,road_condition,Transformer,dropout,0.009
+Sem PCA,road_condition,Transformer,layers,0.0042
+Sem PCA,road_condition,Transformer,heads,0.003
+Sem PCA,road_condition,Transformer,otimizador,0.0019
+Sem PCA,road_condition,Transformer,pesos,0.0018
+Sem PCA,road_condition,Transformer,ff_mult,0.0009
+Sem PCA,road_condition,Transformer,d_model,0.0007
+Sem PCA,road_condition,Transformer,momentum,0.0
+Sem PCA,road_condition,Transformer,lr_sgd,0.0
+Sem PCA,road_condition,Transformer,nesterov,0.0
+Sem PCA,road_group,CNN 1D,weight_decay,0.3382
+Sem PCA,road_group,CNN 1D,lr,0.2154
+Sem PCA,road_group,CNN 1D,camadas,0.1674
+Sem PCA,road_group,CNN 1D,seq_len,0.1014
+Sem PCA,road_group,CNN 1D,dropout,0.0569
+Sem PCA,road_group,CNN 1D,label_smoothing,0.0315
+Sem PCA,road_group,CNN 1D,hidden,0.0232
+Sem PCA,road_group,CNN 1D,batch_size,0.0172
+Sem PCA,road_group,CNN 1D,kernel,0.0169
+Sem PCA,road_group,CNN 1D,pesos,0.0144
+Sem PCA,road_group,CNN 1D,scheduler,0.0141
+Sem PCA,road_group,CNN 1D,otimizador,0.0035
+Sem PCA,road_group,CNN 1D,nesterov,0.0
+Sem PCA,road_group,CNN 1D,lr_sgd,0.0
+Sem PCA,road_group,CNN 1D,momentum,0.0
+Sem PCA,road_group,CNN-LSTM,label_smoothing,0.2876
+Sem PCA,road_group,CNN-LSTM,weight_decay,0.2471
+Sem PCA,road_group,CNN-LSTM,dropout,0.2392
+Sem PCA,road_group,CNN-LSTM,lr,0.119
+Sem PCA,road_group,CNN-LSTM,hidden,0.0395
+Sem PCA,road_group,CNN-LSTM,seq_len,0.0249
+Sem PCA,road_group,CNN-LSTM,scheduler,0.0165
+Sem PCA,road_group,CNN-LSTM,otimizador,0.0107
+Sem PCA,road_group,CNN-LSTM,batch_size,0.0104
+Sem PCA,road_group,CNN-LSTM,kernel,0.0032
+Sem PCA,road_group,CNN-LSTM,pesos,0.0019
+Sem PCA,road_group,CNN-LSTM,lr_sgd,0.0
+Sem PCA,road_group,CNN-LSTM,nesterov,0.0
+Sem PCA,road_group,CNN-LSTM,momentum,0.0
+Sem PCA,road_group,Logistic Regression,C,0.9376
+Sem PCA,road_group,Logistic Regression,l1_ratio,0.0474
+Sem PCA,road_group,Logistic Regression,class_weight,0.0151
+Sem PCA,road_group,LSTM,lr,0.5794
+Sem PCA,road_group,LSTM,dropout,0.1599
+Sem PCA,road_group,LSTM,label_smoothing,0.088
+Sem PCA,road_group,LSTM,layers,0.065
+Sem PCA,road_group,LSTM,weight_decay,0.0417
+Sem PCA,road_group,LSTM,seq_len,0.024
+Sem PCA,road_group,LSTM,hidden,0.0235
+Sem PCA,road_group,LSTM,otimizador,0.0121
+Sem PCA,road_group,LSTM,pesos,0.0028
+Sem PCA,road_group,LSTM,scheduler,0.0025
+Sem PCA,road_group,LSTM,batch_size,0.0012
+Sem PCA,road_group,MLP,learning_rate_init,0.6626
+Sem PCA,road_group,MLP,momentum,0.1517
+Sem PCA,road_group,MLP,pesos,0.0548
+Sem PCA,road_group,MLP,batch_size,0.0296
+Sem PCA,road_group,MLP,nesterov,0.0207
+Sem PCA,road_group,MLP,activation,0.0191
+Sem PCA,road_group,MLP,alpha,0.0188
+Sem PCA,road_group,MLP,camadas,0.0163
+Sem PCA,road_group,MLP,lr_sgd,0.0131
+Sem PCA,road_group,MLP,learning_rate_sgd,0.0069
+Sem PCA,road_group,MLP,solver,0.0064
+Sem PCA,road_group,Random Forest,n_estimators,0.9052
+Sem PCA,road_group,Random Forest,min_samples_leaf,0.0536
+Sem PCA,road_group,Random Forest,max_depth,0.0175
+Sem PCA,road_group,Random Forest,max_features,0.0126
+Sem PCA,road_group,Random Forest,class_weight,0.0066
+Sem PCA,road_group,Random Forest,criterion,0.0045
+Sem PCA,road_group,Transformer,dropout,0.5201
+Sem PCA,road_group,Transformer,label_smoothing,0.2199
+Sem PCA,road_group,Transformer,lr,0.1265
+Sem PCA,road_group,Transformer,layers,0.068
+Sem PCA,road_group,Transformer,batch_size,0.0148
+Sem PCA,road_group,Transformer,weight_decay,0.0122
+Sem PCA,road_group,Transformer,seq_len,0.0122
+Sem PCA,road_group,Transformer,scheduler,0.0076
+Sem PCA,road_group,Transformer,d_model,0.0074
+Sem PCA,road_group,Transformer,pesos,0.0045
+Sem PCA,road_group,Transformer,otimizador,0.0029
+Sem PCA,road_group,Transformer,heads,0.0027
+Sem PCA,road_group,Transformer,ff_mult,0.0013
+Sem PCA,road_group,Transformer,lr_sgd,0.0
+Sem PCA,road_group,Transformer,momentum,0.0
+Sem PCA,road_group,Transformer,nesterov,0.0
+Sem PCA,speed_compliance,CNN 1D,lr,0.3064
+Sem PCA,speed_compliance,CNN 1D,camadas,0.2155
+Sem PCA,speed_compliance,CNN 1D,dropout,0.1584
+Sem PCA,speed_compliance,CNN 1D,weight_decay,0.1514
+Sem PCA,speed_compliance,CNN 1D,seq_len,0.0581
+Sem PCA,speed_compliance,CNN 1D,kernel,0.0396
+Sem PCA,speed_compliance,CNN 1D,otimizador,0.0345
+Sem PCA,speed_compliance,CNN 1D,batch_size,0.0138
+Sem PCA,speed_compliance,CNN 1D,pesos,0.008
+Sem PCA,speed_compliance,CNN 1D,hidden,0.0074
+Sem PCA,speed_compliance,CNN 1D,label_smoothing,0.0051
+Sem PCA,speed_compliance,CNN 1D,scheduler,0.0018
+Sem PCA,speed_compliance,CNN 1D,lr_sgd,0.0
+Sem PCA,speed_compliance,CNN 1D,nesterov,0.0
+Sem PCA,speed_compliance,CNN 1D,momentum,0.0
+Sem PCA,speed_compliance,CNN-LSTM,dropout,0.327
+Sem PCA,speed_compliance,CNN-LSTM,lr,0.1903
+Sem PCA,speed_compliance,CNN-LSTM,hidden,0.1521
+Sem PCA,speed_compliance,CNN-LSTM,label_smoothing,0.1181
+Sem PCA,speed_compliance,CNN-LSTM,weight_decay,0.1071
+Sem PCA,speed_compliance,CNN-LSTM,seq_len,0.047
+Sem PCA,speed_compliance,CNN-LSTM,batch_size,0.0236
+Sem PCA,speed_compliance,CNN-LSTM,otimizador,0.0158
+Sem PCA,speed_compliance,CNN-LSTM,pesos,0.0128
+Sem PCA,speed_compliance,CNN-LSTM,kernel,0.0055
+Sem PCA,speed_compliance,CNN-LSTM,scheduler,0.0007
+Sem PCA,speed_compliance,CNN-LSTM,nesterov,0.0
+Sem PCA,speed_compliance,CNN-LSTM,momentum,0.0
+Sem PCA,speed_compliance,CNN-LSTM,lr_sgd,0.0
+Sem PCA,speed_compliance,Logistic Regression,C,0.8064
+Sem PCA,speed_compliance,Logistic Regression,l1_ratio,0.1787
+Sem PCA,speed_compliance,Logistic Regression,class_weight,0.0149
+Sem PCA,speed_compliance,LSTM,dropout,0.4127
+Sem PCA,speed_compliance,LSTM,lr,0.1502
+Sem PCA,speed_compliance,LSTM,label_smoothing,0.1328
+Sem PCA,speed_compliance,LSTM,layers,0.1257
+Sem PCA,speed_compliance,LSTM,weight_decay,0.0639
+Sem PCA,speed_compliance,LSTM,hidden,0.0454
+Sem PCA,speed_compliance,LSTM,seq_len,0.0317
+Sem PCA,speed_compliance,LSTM,batch_size,0.0165
+Sem PCA,speed_compliance,LSTM,otimizador,0.0102
+Sem PCA,speed_compliance,LSTM,pesos,0.0078
+Sem PCA,speed_compliance,LSTM,scheduler,0.0031
+Sem PCA,speed_compliance,MLP,alpha,0.5695
+Sem PCA,speed_compliance,MLP,learning_rate_init,0.2937
+Sem PCA,speed_compliance,MLP,momentum,0.0466
+Sem PCA,speed_compliance,MLP,lr_sgd,0.0207
+Sem PCA,speed_compliance,MLP,learning_rate_sgd,0.0202
+Sem PCA,speed_compliance,MLP,camadas,0.0163
+Sem PCA,speed_compliance,MLP,activation,0.0091
+Sem PCA,speed_compliance,MLP,solver,0.0082
+Sem PCA,speed_compliance,MLP,batch_size,0.0076
+Sem PCA,speed_compliance,MLP,pesos,0.006
+Sem PCA,speed_compliance,MLP,nesterov,0.0019
+Sem PCA,speed_compliance,Random Forest,min_samples_leaf,0.3385
+Sem PCA,speed_compliance,Random Forest,max_depth,0.279
+Sem PCA,speed_compliance,Random Forest,n_estimators,0.201
+Sem PCA,speed_compliance,Random Forest,max_features,0.0855
+Sem PCA,speed_compliance,Random Forest,class_weight,0.0756
+Sem PCA,speed_compliance,Random Forest,criterion,0.0202
+Sem PCA,speed_compliance,Transformer,momentum,0.3671
+Sem PCA,speed_compliance,Transformer,lr_sgd,0.3612
+Sem PCA,speed_compliance,Transformer,lr,0.1495
+Sem PCA,speed_compliance,Transformer,layers,0.0315
+Sem PCA,speed_compliance,Transformer,dropout,0.0273
+Sem PCA,speed_compliance,Transformer,label_smoothing,0.0211
+Sem PCA,speed_compliance,Transformer,seq_len,0.0153
+Sem PCA,speed_compliance,Transformer,weight_decay,0.0088
+Sem PCA,speed_compliance,Transformer,d_model,0.0037
+Sem PCA,speed_compliance,Transformer,otimizador,0.0035
+Sem PCA,speed_compliance,Transformer,heads,0.0031
+Sem PCA,speed_compliance,Transformer,ff_mult,0.0029
+Sem PCA,speed_compliance,Transformer,scheduler,0.002
+Sem PCA,speed_compliance,Transformer,pesos,0.0016
+Sem PCA,speed_compliance,Transformer,batch_size,0.0011
+Sem PCA,speed_compliance,Transformer,nesterov,0.0
+Sem PCA,surface_type,CNN 1D,label_smoothing,0.457
+Sem PCA,surface_type,CNN 1D,lr,0.4525
+Sem PCA,surface_type,CNN 1D,weight_decay,0.0227
+Sem PCA,surface_type,CNN 1D,camadas,0.0174
+Sem PCA,surface_type,CNN 1D,pesos,0.0169
+Sem PCA,surface_type,CNN 1D,seq_len,0.008
+Sem PCA,surface_type,CNN 1D,dropout,0.0067
+Sem PCA,surface_type,CNN 1D,otimizador,0.0056
+Sem PCA,surface_type,CNN 1D,hidden,0.0052
+Sem PCA,surface_type,CNN 1D,kernel,0.003
+Sem PCA,surface_type,CNN 1D,batch_size,0.0026
+Sem PCA,surface_type,CNN 1D,scheduler,0.0023
+Sem PCA,surface_type,CNN-LSTM,label_smoothing,0.3524
+Sem PCA,surface_type,CNN-LSTM,seq_len,0.1802
+Sem PCA,surface_type,CNN-LSTM,pesos,0.1403
+Sem PCA,surface_type,CNN-LSTM,weight_decay,0.1224
+Sem PCA,surface_type,CNN-LSTM,batch_size,0.0959
+Sem PCA,surface_type,CNN-LSTM,dropout,0.0636
+Sem PCA,surface_type,CNN-LSTM,otimizador,0.0178
+Sem PCA,surface_type,CNN-LSTM,lr,0.0133
+Sem PCA,surface_type,CNN-LSTM,hidden,0.0102
+Sem PCA,surface_type,CNN-LSTM,scheduler,0.003
+Sem PCA,surface_type,CNN-LSTM,kernel,0.0009
+Sem PCA,surface_type,CNN-LSTM,nesterov,0.0
+Sem PCA,surface_type,CNN-LSTM,lr_sgd,0.0
+Sem PCA,surface_type,CNN-LSTM,momentum,0.0
+Sem PCA,surface_type,Logistic Regression,C,0.9827
+Sem PCA,surface_type,Logistic Regression,l1_ratio,0.0102
+Sem PCA,surface_type,Logistic Regression,class_weight,0.007
+Sem PCA,surface_type,LSTM,lr,0.5367
+Sem PCA,surface_type,LSTM,label_smoothing,0.1996
+Sem PCA,surface_type,LSTM,dropout,0.0558
+Sem PCA,surface_type,LSTM,weight_decay,0.0516
+Sem PCA,surface_type,LSTM,batch_size,0.0354
+Sem PCA,surface_type,LSTM,hidden,0.0346
+Sem PCA,surface_type,LSTM,seq_len,0.0306
+Sem PCA,surface_type,LSTM,layers,0.03
+Sem PCA,surface_type,LSTM,otimizador,0.0135
+Sem PCA,surface_type,LSTM,pesos,0.0085
+Sem PCA,surface_type,LSTM,scheduler,0.0037
+Sem PCA,surface_type,MLP,alpha,0.3101
+Sem PCA,surface_type,MLP,learning_rate_init,0.3049
+Sem PCA,surface_type,MLP,batch_size,0.2725
+Sem PCA,surface_type,MLP,activation,0.0439
+Sem PCA,surface_type,MLP,pesos,0.0386
+Sem PCA,surface_type,MLP,camadas,0.0276
+Sem PCA,surface_type,MLP,solver,0.0024
+Sem PCA,surface_type,MLP,momentum,0.0
+Sem PCA,surface_type,MLP,lr_sgd,0.0
+Sem PCA,surface_type,MLP,nesterov,0.0
+Sem PCA,surface_type,MLP,learning_rate_sgd,0.0
+Sem PCA,surface_type,Random Forest,n_estimators,0.3951
+Sem PCA,surface_type,Random Forest,min_samples_leaf,0.2357
+Sem PCA,surface_type,Random Forest,max_depth,0.1347
+Sem PCA,surface_type,Random Forest,max_features,0.1271
+Sem PCA,surface_type,Random Forest,criterion,0.0845
+Sem PCA,surface_type,Random Forest,class_weight,0.0229
+Sem PCA,surface_type,Transformer,dropout,0.3922
+Sem PCA,surface_type,Transformer,lr,0.3294
+Sem PCA,surface_type,Transformer,layers,0.1329
+Sem PCA,surface_type,Transformer,batch_size,0.041
+Sem PCA,surface_type,Transformer,label_smoothing,0.0327
+Sem PCA,surface_type,Transformer,weight_decay,0.0314
+Sem PCA,surface_type,Transformer,seq_len,0.0189
+Sem PCA,surface_type,Transformer,scheduler,0.0067
+Sem PCA,surface_type,Transformer,pesos,0.0052
+Sem PCA,surface_type,Transformer,otimizador,0.0038
+Sem PCA,surface_type,Transformer,ff_mult,0.0022
+Sem PCA,surface_type,Transformer,d_model,0.0019
+Sem PCA,surface_type,Transformer,heads,0.0018
+Sem PCA,surface_type,Transformer,lr_sgd,0.0
+Sem PCA,surface_type,Transformer,momentum,0.0
+Sem PCA,surface_type,Transformer,nesterov,0.0
+Sem PCA,traffic_flow,CNN 1D,weight_decay,0.3544
+Sem PCA,traffic_flow,CNN 1D,camadas,0.1561
+Sem PCA,traffic_flow,CNN 1D,dropout,0.122
+Sem PCA,traffic_flow,CNN 1D,label_smoothing,0.0921
+Sem PCA,traffic_flow,CNN 1D,seq_len,0.0603
+Sem PCA,traffic_flow,CNN 1D,lr,0.0584
+Sem PCA,traffic_flow,CNN 1D,otimizador,0.0482
+Sem PCA,traffic_flow,CNN 1D,batch_size,0.0465
+Sem PCA,traffic_flow,CNN 1D,scheduler,0.035
+Sem PCA,traffic_flow,CNN 1D,kernel,0.0161
+Sem PCA,traffic_flow,CNN 1D,hidden,0.0077
+Sem PCA,traffic_flow,CNN 1D,pesos,0.0033
+Sem PCA,traffic_flow,CNN 1D,momentum,0.0
+Sem PCA,traffic_flow,CNN 1D,lr_sgd,0.0
+Sem PCA,traffic_flow,CNN 1D,nesterov,0.0
+Sem PCA,traffic_flow,CNN-LSTM,weight_decay,0.2869
+Sem PCA,traffic_flow,CNN-LSTM,lr,0.252
+Sem PCA,traffic_flow,CNN-LSTM,seq_len,0.1267
+Sem PCA,traffic_flow,CNN-LSTM,label_smoothing,0.082
+Sem PCA,traffic_flow,CNN-LSTM,batch_size,0.0752
+Sem PCA,traffic_flow,CNN-LSTM,dropout,0.0541
+Sem PCA,traffic_flow,CNN-LSTM,scheduler,0.0402
+Sem PCA,traffic_flow,CNN-LSTM,otimizador,0.0329
+Sem PCA,traffic_flow,CNN-LSTM,pesos,0.0288
+Sem PCA,traffic_flow,CNN-LSTM,hidden,0.0128
+Sem PCA,traffic_flow,CNN-LSTM,kernel,0.0083
+Sem PCA,traffic_flow,CNN-LSTM,momentum,0.0
+Sem PCA,traffic_flow,CNN-LSTM,nesterov,0.0
+Sem PCA,traffic_flow,CNN-LSTM,lr_sgd,0.0
+Sem PCA,traffic_flow,Logistic Regression,C,0.9283
+Sem PCA,traffic_flow,Logistic Regression,l1_ratio,0.0664
+Sem PCA,traffic_flow,Logistic Regression,class_weight,0.0053
+Sem PCA,traffic_flow,LSTM,weight_decay,0.5861
+Sem PCA,traffic_flow,LSTM,dropout,0.1764
+Sem PCA,traffic_flow,LSTM,lr,0.1454
+Sem PCA,traffic_flow,LSTM,seq_len,0.0275
+Sem PCA,traffic_flow,LSTM,layers,0.0219
+Sem PCA,traffic_flow,LSTM,hidden,0.0216
+Sem PCA,traffic_flow,LSTM,label_smoothing,0.0086
+Sem PCA,traffic_flow,LSTM,otimizador,0.0061
+Sem PCA,traffic_flow,LSTM,batch_size,0.0036
+Sem PCA,traffic_flow,LSTM,pesos,0.0017
+Sem PCA,traffic_flow,LSTM,scheduler,0.0011
+Sem PCA,traffic_flow,MLP,learning_rate_init,0.6506
+Sem PCA,traffic_flow,MLP,alpha,0.1386
+Sem PCA,traffic_flow,MLP,camadas,0.1314
+Sem PCA,traffic_flow,MLP,pesos,0.0362
+Sem PCA,traffic_flow,MLP,batch_size,0.0313
+Sem PCA,traffic_flow,MLP,solver,0.006
+Sem PCA,traffic_flow,MLP,activation,0.006
+Sem PCA,traffic_flow,MLP,nesterov,0.0
+Sem PCA,traffic_flow,MLP,momentum,0.0
+Sem PCA,traffic_flow,MLP,learning_rate_sgd,0.0
+Sem PCA,traffic_flow,MLP,lr_sgd,0.0
+Sem PCA,traffic_flow,Random Forest,n_estimators,0.8567
+Sem PCA,traffic_flow,Random Forest,min_samples_leaf,0.1093
+Sem PCA,traffic_flow,Random Forest,max_depth,0.0201
+Sem PCA,traffic_flow,Random Forest,max_features,0.0127
+Sem PCA,traffic_flow,Random Forest,class_weight,0.0011
+Sem PCA,traffic_flow,Random Forest,criterion,0.0
+Sem PCA,traffic_flow,Transformer,label_smoothing,0.347
+Sem PCA,traffic_flow,Transformer,weight_decay,0.2218
+Sem PCA,traffic_flow,Transformer,lr,0.1403
+Sem PCA,traffic_flow,Transformer,dropout,0.1194
+Sem PCA,traffic_flow,Transformer,heads,0.0524
+Sem PCA,traffic_flow,Transformer,layers,0.0422
+Sem PCA,traffic_flow,Transformer,seq_len,0.0268
+Sem PCA,traffic_flow,Transformer,pesos,0.0184
+Sem PCA,traffic_flow,Transformer,batch_size,0.0146
+Sem PCA,traffic_flow,Transformer,scheduler,0.0128
+Sem PCA,traffic_flow,Transformer,otimizador,0.003
+Sem PCA,traffic_flow,Transformer,ff_mult,0.001
+Sem PCA,traffic_flow,Transformer,d_model,0.0004
+Sem PCA,traffic_flow,Transformer,momentum,0.0
+Sem PCA,traffic_flow,Transformer,nesterov,0.0
+Sem PCA,traffic_flow,Transformer,lr_sgd,0.0
