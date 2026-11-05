@@ -411,10 +411,13 @@ def treino_final(nome, p, d, f1_val_classico, args, rotulo):
     return finais
 
 
-def fazer_estudo(nome_ds, target, nome, args):
+def fazer_estudo(nome_ds, target, nome, args, gpu=0):
     """Procura + treino final de um estudo. Corre num processo à parte com --workers > 1."""
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     torch.set_num_threads(args.threads)
+    ## COM VÁRIAS GPUs OS ESTUDOS SÃO DISTRIBUÍDOS POR ELAS ("cuda" PASSA A SER ESTA GPU NESTE PROCESSO)
+    if DEVICE.type == "cuda":
+        torch.cuda.set_device(gpu % torch.cuda.device_count())
     t_inicio = time.time()
     classico = nome in CLASSICOS
     d = preparar_alvo(nome_ds, target)
@@ -654,7 +657,8 @@ def main():
     ## OS DL PRIMEIRO: SÃO OS MAIS LENTOS, ASSIM OS WORKERS ACABAM MAIS AO MESMO TEMPO
     tarefas = [] if args.so_resumo else [(ds, t, m) for m in sorted(args.modelos, key=lambda m: m in CLASSICOS)
                for ds in args.datasets for t in args.alvos if (RAIZ / DATASETS[ds]).exists()]
-    print(f"{len(tarefas)} estudos | {args.workers} workers x {args.threads} threads | device {DEVICE} | "
+    gpus = f" x {torch.cuda.device_count()} GPUs" if DEVICE.type == "cuda" else ""
+    print(f"{len(tarefas)} estudos | {args.workers} workers x {args.threads} threads | device {DEVICE}{gpus} | "
           f"trials: clássicos {args.trials_classicos}, DL {args.trials_dl}", flush=True)
 
     t0 = time.time()
@@ -668,7 +672,7 @@ def main():
                 print(f"[{' | '.join(tarefa)}] FALHOU: {type(e).__name__}: {e}", flush=True)
     else:
         with ProcessPoolExecutor(max_workers=args.workers) as ex:
-            futuros = {ex.submit(fazer_estudo, *tarefa, args): tarefa for tarefa in tarefas}
+            futuros = {ex.submit(fazer_estudo, *tarefa, args, k): tarefa for k, tarefa in enumerate(tarefas)}
             for k, fut in enumerate(as_completed(futuros), 1):
                 try:
                     fut.result()
