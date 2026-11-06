@@ -1,0 +1,52 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "road_group",
+  "modelo": "GRU",
+  "estudo": "Sem PCA|road_group|GRU|0fd675ae",
+  "n_trials_completos": 42,
+  "n_trials_podados": 18,
+  "val_f1_procura": 0.8023512270210764,
+  "trial_melhor": 62,
+  "val_f1_base": 0.7582376272862158,
+  "teste_f1_media": 0.8031813271512451,
+  "teste_f1_std": 0.0035183397567146607,
+  "teste_f1_por_seed": [
+    0.8051085426291705,
+    0.7991057353016955,
+    0.8029160395857087,
+    0.8087805218383814,
+    0.7999957964012695
+  ],
+  "teste_accuracy_media": 0.8272189349112427,
+  "treino_s_medio": 13.03073296546936,
+  "seed_guardada": 42,
+  "epocas_guardado": 14,
+  "parametros": {
+    "seq_len": 21,
+    "batch_size": 256,
+    "otimizador": "adamw",
+    "lr": 0.0008639346028025538,
+    "weight_decay": 0.03708299345822381,
+    "pesos": "none",
+    "label_smoothing": 0.19342071787667475,
+    "scheduler": "plateau",
+    "dropout": 0.188959517051205,
+    "hidden": 256,
+    "layers": 2
+  },
+  "importancias": {
+    "weight_decay": 0.2878,
+    "dropout": 0.2616,
+    "layers": 0.1742,
+    "lr": 0.1184,
+    "label_smoothing": 0.0925,
+    "seq_len": 0.0273,
+    "batch_size": 0.0125,
+    "otimizador": 0.0113,
+    "scheduler": 0.0088,
+    "hidden": 0.0052,
+    "pesos": 0.0006
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_road_group_gru.pt",
+  "duracao_estudo_s": 445.76248836517334
+}

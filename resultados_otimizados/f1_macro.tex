@@ -3,39 +3,44 @@
  & dataset & PCA & Sem PCA \\
 alvo & modelo &  &  \\
 \midrule
-\multirow[c]{7}{*}{road_group} & Logistic Regression & 0.685 & 0.701 \\
+\multirow[c]{8}{*}{road_group} & Logistic Regression & 0.685 & 0.701 \\
  & Random Forest & 0.717 & 0.749 \\
  & MLP & 0.694 & 0.716 \\
  & CNN 1D & 0.775 & 0.796 \\
- & LSTM & - & 0.791 \\
+ & LSTM & 0.787 & 0.791 \\
+ & GRU & 0.760 & 0.805 \\
  & CNN-LSTM & 0.795 & 0.811 \\
  & Transformer & 0.753 & 0.763 \\
-\multirow[c]{7}{*}{surface_type} & Logistic Regression & 0.552 & 0.564 \\
+\multirow[c]{8}{*}{surface_type} & Logistic Regression & 0.552 & 0.564 \\
  & Random Forest & 0.551 & 0.594 \\
  & MLP & 0.570 & 0.578 \\
  & CNN 1D & 0.593 & 0.570 \\
  & LSTM & 0.559 & 0.598 \\
+ & GRU & 0.589 & 0.597 \\
  & CNN-LSTM & 0.584 & 0.594 \\
  & Transformer & 0.580 & 0.609 \\
-\multirow[c]{7}{*}{road_condition} & Logistic Regression & 0.334 & 0.332 \\
+\multirow[c]{8}{*}{road_condition} & Logistic Regression & 0.334 & 0.332 \\
  & Random Forest & 0.430 & 0.471 \\
  & MLP & 0.435 & 0.434 \\
  & CNN 1D & 0.440 & 0.455 \\
  & LSTM & 0.430 & 0.458 \\
+ & GRU & 0.444 & 0.459 \\
  & CNN-LSTM & 0.455 & 0.463 \\
  & Transformer & 0.451 & 0.474 \\
-\multirow[c]{7}{*}{speed_compliance} & Logistic Regression & 0.421 & 0.418 \\
+\multirow[c]{8}{*}{speed_compliance} & Logistic Regression & 0.421 & 0.418 \\
  & Random Forest & 0.506 & 0.608 \\
  & MLP & 0.484 & 0.501 \\
  & CNN 1D & 0.544 & 0.529 \\
  & LSTM & 0.578 & 0.559 \\
+ & GRU & 0.545 & 0.562 \\
  & CNN-LSTM & 0.539 & 0.545 \\
  & Transformer & 0.544 & 0.550 \\
-\multirow[c]{7}{*}{traffic_flow} & Logistic Regression & 0.782 & 0.786 \\
+\multirow[c]{8}{*}{traffic_flow} & Logistic Regression & 0.782 & 0.786 \\
  & Random Forest & 0.763 & 0.839 \\
  & MLP & 0.789 & 0.793 \\
  & CNN 1D & 0.798 & 0.794 \\
  & LSTM & 0.800 & 0.805 \\
+ & GRU & 0.803 & 0.817 \\
  & CNN-LSTM & 0.807 & 0.792 \\
  & Transformer & 0.823 & 0.828 \\
 \bottomrule

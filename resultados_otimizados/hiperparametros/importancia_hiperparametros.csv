@@ -30,6 +30,21 @@ PCA,road_condition,CNN-LSTM,kernel,0.0039
 PCA,road_condition,CNN-LSTM,momentum,0.0
 PCA,road_condition,CNN-LSTM,lr_sgd,0.0
 PCA,road_condition,CNN-LSTM,nesterov,0.0
+PCA,road_condition,GRU,weight_decay,0.1883
+PCA,road_condition,GRU,layers,0.1686
+PCA,road_condition,GRU,lr,0.1671
+PCA,road_condition,GRU,n_pcs,0.1615
+PCA,road_condition,GRU,label_smoothing,0.0799
+PCA,road_condition,GRU,hidden,0.0738
+PCA,road_condition,GRU,seq_len,0.0696
+PCA,road_condition,GRU,dropout,0.0369
+PCA,road_condition,GRU,batch_size,0.0167
+PCA,road_condition,GRU,otimizador,0.015
+PCA,road_condition,GRU,pesos,0.0134
+PCA,road_condition,GRU,scheduler,0.0092
+PCA,road_condition,GRU,momentum,0.0
+PCA,road_condition,GRU,lr_sgd,0.0
+PCA,road_condition,GRU,nesterov,0.0
 PCA,road_condition,Logistic Regression,C,0.6843
 PCA,road_condition,Logistic Regression,n_pcs,0.2942
 PCA,road_condition,Logistic Regression,l1_ratio,0.0176
@@ -116,10 +131,40 @@ PCA,road_group,CNN-LSTM,scheduler,0.0025
 PCA,road_group,CNN-LSTM,momentum,0.0
 PCA,road_group,CNN-LSTM,lr_sgd,0.0
 PCA,road_group,CNN-LSTM,nesterov,0.0
+PCA,road_group,GRU,n_pcs,0.3848
+PCA,road_group,GRU,label_smoothing,0.2011
+PCA,road_group,GRU,dropout,0.195
+PCA,road_group,GRU,weight_decay,0.0567
+PCA,road_group,GRU,seq_len,0.039
+PCA,road_group,GRU,layers,0.0332
+PCA,road_group,GRU,lr,0.0246
+PCA,road_group,GRU,hidden,0.023
+PCA,road_group,GRU,batch_size,0.015
+PCA,road_group,GRU,pesos,0.015
+PCA,road_group,GRU,scheduler,0.0107
+PCA,road_group,GRU,otimizador,0.0018
+PCA,road_group,GRU,lr_sgd,0.0
+PCA,road_group,GRU,momentum,0.0
+PCA,road_group,GRU,nesterov,0.0
 PCA,road_group,Logistic Regression,n_pcs,0.9349
 PCA,road_group,Logistic Regression,l1_ratio,0.0502
 PCA,road_group,Logistic Regression,C,0.0149
 PCA,road_group,Logistic Regression,class_weight,0.0
+PCA,road_group,LSTM,n_pcs,0.4003
+PCA,road_group,LSTM,lr,0.1291
+PCA,road_group,LSTM,label_smoothing,0.1268
+PCA,road_group,LSTM,dropout,0.12
+PCA,road_group,LSTM,layers,0.1129
+PCA,road_group,LSTM,weight_decay,0.053
+PCA,road_group,LSTM,seq_len,0.0255
+PCA,road_group,LSTM,hidden,0.0115
+PCA,road_group,LSTM,batch_size,0.0102
+PCA,road_group,LSTM,scheduler,0.0066
+PCA,road_group,LSTM,pesos,0.0028
+PCA,road_group,LSTM,otimizador,0.0014
+PCA,road_group,LSTM,lr_sgd,0.0
+PCA,road_group,LSTM,momentum,0.0
+PCA,road_group,LSTM,nesterov,0.0
 PCA,road_group,MLP,n_pcs,0.627
 PCA,road_group,MLP,learning_rate_init,0.2197
 PCA,road_group,MLP,alpha,0.1221
@@ -187,6 +232,21 @@ PCA,speed_compliance,CNN-LSTM,scheduler,0.0024
 PCA,speed_compliance,CNN-LSTM,nesterov,0.0
 PCA,speed_compliance,CNN-LSTM,lr_sgd,0.0
 PCA,speed_compliance,CNN-LSTM,momentum,0.0
+PCA,speed_compliance,GRU,n_pcs,0.2432
+PCA,speed_compliance,GRU,label_smoothing,0.1948
+PCA,speed_compliance,GRU,dropout,0.1658
+PCA,speed_compliance,GRU,weight_decay,0.1338
+PCA,speed_compliance,GRU,layers,0.075
+PCA,speed_compliance,GRU,hidden,0.0399
+PCA,speed_compliance,GRU,seq_len,0.0381
+PCA,speed_compliance,GRU,batch_size,0.038
+PCA,speed_compliance,GRU,lr,0.0364
+PCA,speed_compliance,GRU,otimizador,0.0215
+PCA,speed_compliance,GRU,pesos,0.0102
+PCA,speed_compliance,GRU,scheduler,0.0033
+PCA,speed_compliance,GRU,momentum,0.0
+PCA,speed_compliance,GRU,nesterov,0.0
+PCA,speed_compliance,GRU,lr_sgd,0.0
 PCA,speed_compliance,Logistic Regression,n_pcs,0.6286
 PCA,speed_compliance,Logistic Regression,C,0.362
 PCA,speed_compliance,Logistic Regression,l1_ratio,0.0071
@@ -273,6 +333,21 @@ PCA,surface_type,CNN-LSTM,kernel,0.0041
 PCA,surface_type,CNN-LSTM,momentum,0.0
 PCA,surface_type,CNN-LSTM,nesterov,0.0
 PCA,surface_type,CNN-LSTM,lr_sgd,0.0
+PCA,surface_type,GRU,n_pcs,0.6845
+PCA,surface_type,GRU,label_smoothing,0.21
+PCA,surface_type,GRU,weight_decay,0.0319
+PCA,surface_type,GRU,lr,0.0193
+PCA,surface_type,GRU,layers,0.0177
+PCA,surface_type,GRU,seq_len,0.0115
+PCA,surface_type,GRU,batch_size,0.0114
+PCA,surface_type,GRU,hidden,0.0047
+PCA,surface_type,GRU,dropout,0.0041
+PCA,surface_type,GRU,pesos,0.0035
+PCA,surface_type,GRU,otimizador,0.0013
+PCA,surface_type,GRU,scheduler,0.0001
+PCA,surface_type,GRU,nesterov,0.0
+PCA,surface_type,GRU,lr_sgd,0.0
+PCA,surface_type,GRU,momentum,0.0
 PCA,surface_type,Logistic Regression,n_pcs,0.8893
 PCA,surface_type,Logistic Regression,l1_ratio,0.0718
 PCA,surface_type,Logistic Regression,C,0.0386
@@ -359,6 +434,21 @@ PCA,traffic_flow,CNN-LSTM,pesos,0.0013
 PCA,traffic_flow,CNN-LSTM,momentum,0.0
 PCA,traffic_flow,CNN-LSTM,lr_sgd,0.0
 PCA,traffic_flow,CNN-LSTM,nesterov,0.0
+PCA,traffic_flow,GRU,weight_decay,0.5444
+PCA,traffic_flow,GRU,lr,0.1391
+PCA,traffic_flow,GRU,layers,0.1235
+PCA,traffic_flow,GRU,dropout,0.0818
+PCA,traffic_flow,GRU,label_smoothing,0.0347
+PCA,traffic_flow,GRU,seq_len,0.0294
+PCA,traffic_flow,GRU,n_pcs,0.0244
+PCA,traffic_flow,GRU,hidden,0.0093
+PCA,traffic_flow,GRU,batch_size,0.0076
+PCA,traffic_flow,GRU,scheduler,0.0042
+PCA,traffic_flow,GRU,pesos,0.0009
+PCA,traffic_flow,GRU,otimizador,0.0006
+PCA,traffic_flow,GRU,momentum,0.0
+PCA,traffic_flow,GRU,nesterov,0.0
+PCA,traffic_flow,GRU,lr_sgd,0.0
 PCA,traffic_flow,Logistic Regression,C,0.6677
 PCA,traffic_flow,Logistic Regression,n_pcs,0.3159
 PCA,traffic_flow,Logistic Regression,l1_ratio,0.0103
@@ -443,6 +533,17 @@ Sem PCA,road_condition,CNN-LSTM,kernel,0.0031
 Sem PCA,road_condition,CNN-LSTM,nesterov,0.0
 Sem PCA,road_condition,CNN-LSTM,momentum,0.0
 Sem PCA,road_condition,CNN-LSTM,lr_sgd,0.0
+Sem PCA,road_condition,GRU,dropout,0.3881
+Sem PCA,road_condition,GRU,lr,0.3117
+Sem PCA,road_condition,GRU,label_smoothing,0.1521
+Sem PCA,road_condition,GRU,seq_len,0.0359
+Sem PCA,road_condition,GRU,otimizador,0.0304
+Sem PCA,road_condition,GRU,layers,0.0252
+Sem PCA,road_condition,GRU,weight_decay,0.0226
+Sem PCA,road_condition,GRU,batch_size,0.0117
+Sem PCA,road_condition,GRU,pesos,0.0083
+Sem PCA,road_condition,GRU,hidden,0.0072
+Sem PCA,road_condition,GRU,scheduler,0.0069
 Sem PCA,road_condition,Logistic Regression,C,0.9358
 Sem PCA,road_condition,Logistic Regression,l1_ratio,0.0613
 Sem PCA,road_condition,Logistic Regression,class_weight,0.0029
@@ -519,6 +620,17 @@ Sem PCA,road_group,CNN-LSTM,pesos,0.0019
 Sem PCA,road_group,CNN-LSTM,lr_sgd,0.0
 Sem PCA,road_group,CNN-LSTM,nesterov,0.0
 Sem PCA,road_group,CNN-LSTM,momentum,0.0
+Sem PCA,road_group,GRU,weight_decay,0.2878
+Sem PCA,road_group,GRU,dropout,0.2616
+Sem PCA,road_group,GRU,layers,0.1742
+Sem PCA,road_group,GRU,lr,0.1184
+Sem PCA,road_group,GRU,label_smoothing,0.0925
+Sem PCA,road_group,GRU,seq_len,0.0273
+Sem PCA,road_group,GRU,batch_size,0.0125
+Sem PCA,road_group,GRU,otimizador,0.0113
+Sem PCA,road_group,GRU,scheduler,0.0088
+Sem PCA,road_group,GRU,hidden,0.0052
+Sem PCA,road_group,GRU,pesos,0.0006
 Sem PCA,road_group,Logistic Regression,C,0.9376
 Sem PCA,road_group,Logistic Regression,l1_ratio,0.0474
 Sem PCA,road_group,Logistic Regression,class_weight,0.0151
@@ -595,6 +707,17 @@ Sem PCA,speed_compliance,CNN-LSTM,scheduler,0.0007
 Sem PCA,speed_compliance,CNN-LSTM,nesterov,0.0
 Sem PCA,speed_compliance,CNN-LSTM,momentum,0.0
 Sem PCA,speed_compliance,CNN-LSTM,lr_sgd,0.0
+Sem PCA,speed_compliance,GRU,lr,0.621
+Sem PCA,speed_compliance,GRU,layers,0.1389
+Sem PCA,speed_compliance,GRU,seq_len,0.0435
+Sem PCA,speed_compliance,GRU,batch_size,0.0366
+Sem PCA,speed_compliance,GRU,scheduler,0.0347
+Sem PCA,speed_compliance,GRU,label_smoothing,0.0292
+Sem PCA,speed_compliance,GRU,weight_decay,0.0269
+Sem PCA,speed_compliance,GRU,pesos,0.0235
+Sem PCA,speed_compliance,GRU,dropout,0.0174
+Sem PCA,speed_compliance,GRU,hidden,0.0163
+Sem PCA,speed_compliance,GRU,otimizador,0.0121
 Sem PCA,speed_compliance,Logistic Regression,C,0.8064
 Sem PCA,speed_compliance,Logistic Regression,l1_ratio,0.1787
 Sem PCA,speed_compliance,Logistic Regression,class_weight,0.0149
@@ -668,6 +791,17 @@ Sem PCA,surface_type,CNN-LSTM,kernel,0.0009
 Sem PCA,surface_type,CNN-LSTM,nesterov,0.0
 Sem PCA,surface_type,CNN-LSTM,lr_sgd,0.0
 Sem PCA,surface_type,CNN-LSTM,momentum,0.0
+Sem PCA,surface_type,GRU,label_smoothing,0.5811
+Sem PCA,surface_type,GRU,dropout,0.1155
+Sem PCA,surface_type,GRU,lr,0.082
+Sem PCA,surface_type,GRU,layers,0.0704
+Sem PCA,surface_type,GRU,weight_decay,0.0495
+Sem PCA,surface_type,GRU,batch_size,0.0354
+Sem PCA,surface_type,GRU,hidden,0.026
+Sem PCA,surface_type,GRU,seq_len,0.0231
+Sem PCA,surface_type,GRU,pesos,0.0086
+Sem PCA,surface_type,GRU,otimizador,0.0082
+Sem PCA,surface_type,GRU,scheduler,0.0002
 Sem PCA,surface_type,Logistic Regression,C,0.9827
 Sem PCA,surface_type,Logistic Regression,l1_ratio,0.0102
 Sem PCA,surface_type,Logistic Regression,class_weight,0.007
@@ -744,6 +878,17 @@ Sem PCA,traffic_flow,CNN-LSTM,kernel,0.0083
 Sem PCA,traffic_flow,CNN-LSTM,momentum,0.0
 Sem PCA,traffic_flow,CNN-LSTM,nesterov,0.0
 Sem PCA,traffic_flow,CNN-LSTM,lr_sgd,0.0
+Sem PCA,traffic_flow,GRU,dropout,0.4291
+Sem PCA,traffic_flow,GRU,label_smoothing,0.2129
+Sem PCA,traffic_flow,GRU,weight_decay,0.1088
+Sem PCA,traffic_flow,GRU,seq_len,0.0749
+Sem PCA,traffic_flow,GRU,pesos,0.0624
+Sem PCA,traffic_flow,GRU,hidden,0.0468
+Sem PCA,traffic_flow,GRU,layers,0.0225
+Sem PCA,traffic_flow,GRU,batch_size,0.0186
+Sem PCA,traffic_flow,GRU,lr,0.0142
+Sem PCA,traffic_flow,GRU,otimizador,0.0077
+Sem PCA,traffic_flow,GRU,scheduler,0.0021
 Sem PCA,traffic_flow,Logistic Regression,C,0.9283
 Sem PCA,traffic_flow,Logistic Regression,l1_ratio,0.0664
 Sem PCA,traffic_flow,Logistic Regression,class_weight,0.0053

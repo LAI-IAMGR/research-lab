@@ -1,0 +1,52 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "speed_compliance",
+  "modelo": "GRU",
+  "estudo": "Sem PCA|speed_compliance|GRU|0fd675ae",
+  "n_trials_completos": 38,
+  "n_trials_podados": 22,
+  "val_f1_procura": 0.6349812783883227,
+  "trial_melhor": 42,
+  "val_f1_base": 0.5343765703576165,
+  "teste_f1_media": 0.5712620477231218,
+  "teste_f1_std": 0.008874166819383503,
+  "teste_f1_por_seed": [
+    0.5613961435999305,
+    0.5689991329204197,
+    0.5685964833417115,
+    0.5880068383713227,
+    0.569311640382225
+  ],
+  "teste_accuracy_media": 0.8337753902971293,
+  "treino_s_medio": 29.63868374824524,
+  "seed_guardada": 42,
+  "epocas_guardado": 21,
+  "parametros": {
+    "seq_len": 21,
+    "batch_size": 64,
+    "otimizador": "adamw",
+    "lr": 0.0005350443858031928,
+    "weight_decay": 1.0931984462359233e-06,
+    "pesos": "sqrt",
+    "label_smoothing": 0.11605474194589091,
+    "scheduler": "constante",
+    "dropout": 0.07359525359932226,
+    "hidden": 128,
+    "layers": 3
+  },
+  "importancias": {
+    "lr": 0.621,
+    "layers": 0.1389,
+    "seq_len": 0.0435,
+    "batch_size": 0.0366,
+    "scheduler": 0.0347,
+    "label_smoothing": 0.0292,
+    "weight_decay": 0.0269,
+    "pesos": 0.0235,
+    "dropout": 0.0174,
+    "hidden": 0.0163,
+    "otimizador": 0.0121
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_speed_compliance_gru.pt",
+  "duracao_estudo_s": 1355.398983001709
+}

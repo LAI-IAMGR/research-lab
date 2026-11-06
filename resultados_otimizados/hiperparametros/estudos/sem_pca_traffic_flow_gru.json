@@ -1,0 +1,52 @@
+{
+  "dataset": "Sem PCA",
+  "alvo": "traffic_flow",
+  "modelo": "GRU",
+  "estudo": "Sem PCA|traffic_flow|GRU|0fd675ae",
+  "n_trials_completos": 42,
+  "n_trials_podados": 18,
+  "val_f1_procura": 0.8211744269116741,
+  "trial_melhor": 52,
+  "val_f1_base": 0.8010234865467849,
+  "teste_f1_media": 0.8135609367278388,
+  "teste_f1_std": 0.0029437808789713965,
+  "teste_f1_por_seed": [
+    0.8169166272234339,
+    0.8137932551116692,
+    0.8089529506199945,
+    0.8118058772145282,
+    0.816335973469568
+  ],
+  "teste_accuracy_media": 0.8320961840041818,
+  "treino_s_medio": 13.963305997848511,
+  "seed_guardada": 42,
+  "epocas_guardado": 7,
+  "parametros": {
+    "seq_len": 21,
+    "batch_size": 128,
+    "otimizador": "adam",
+    "lr": 0.0026945532719681465,
+    "weight_decay": 1.0960880261446918e-06,
+    "pesos": "none",
+    "label_smoothing": 0.01179171389207338,
+    "scheduler": "constante",
+    "dropout": 0.06215565589231158,
+    "hidden": 128,
+    "layers": 3
+  },
+  "importancias": {
+    "dropout": 0.4291,
+    "label_smoothing": 0.2129,
+    "weight_decay": 0.1088,
+    "seq_len": 0.0749,
+    "pesos": 0.0624,
+    "hidden": 0.0468,
+    "layers": 0.0225,
+    "batch_size": 0.0186,
+    "lr": 0.0142,
+    "otimizador": 0.0077,
+    "scheduler": 0.0021
+  },
+  "modelo_guardado": "models_otimizados\\sem_pca_traffic_flow_gru.pt",
+  "duracao_estudo_s": 975.3110814094543
+}
