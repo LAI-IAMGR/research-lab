@@ -218,15 +218,19 @@ __marimo__/
 .streamlit/secrets.toml
 
 # OpenStreetMap tiles downloaded by road_segmentation_features.ipynb (regenerable)
-datasets/cache_osm/
+shared/datasets/cache_osm/
 
 
 models/
 # Output of prever.py (regenerated on every run)
-datasets/previsoes/previsoes.csv
+shared/datasets/previsoes/previsoes.csv
 
 # procura de hiperparâmetros (procurar_hiperparametros.py)
 procura_hp/
 models_otimizados/
 models_producao/
 procura.log
+
+# treino não supervisionado: pontos e sequências (regenerados pelo 02_sessoes / 03_limpeza)
+shared/datasets/janelas/pontos.parquet
+unsupervised_training/datasets/processados/

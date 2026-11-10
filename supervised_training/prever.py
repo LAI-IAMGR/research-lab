@@ -11,13 +11,13 @@ PCA ajustados no treino, nunca reajustados nos dados novos.
 
 Cada linha da saída é uma janela, com:
     os dados não processados da janela (medições, medianas dos sensores, colunas osm_*), sem o IMEI (R8)
-    vehicle_id                       veh01, veh02, ... (a tabela imei -> id fica em datasets/janelas/veiculos.csv)
+    vehicle_id                       veh01, veh02, ... (a tabela imei -> id fica em ../shared/datasets/janelas/veiculos.csv)
     <alvo>_label                     a label das regras / OSM (ou a manual), vazia quando nenhuma decidiu
     <alvo>_pred, <alvo>_conf         para cada alvo de MODELOS: a previsão e a confiança 0-1 (R5: abaixo
                                      de 0.6 o front end mostra "unknown"; aqui fica a previsão em bruto)
     <alvo>_modelo                    dataset e modelo que deram a previsão
     model_version, processed_utc     de onde e quando veio a linha (R7)
-    trajeto                          os pontos GPS da janela, JSON [[lat, lon], ...] (de datasets/janelas/trajetos.csv)
+    trajeto                          os pontos GPS da janela, JSON [[lat, lon], ...] (de ../shared/datasets/janelas/trajetos.csv)
 
 A saída tem sempre todas as janelas, para substituir a tabela inteira na base de dados.
 """
@@ -40,10 +40,10 @@ from avaliar_modelos import (
     nome_ficheiro,
 )
 
-JANELAS_DATASET = RAIZ / "datasets/janelas/janelas_dataset.csv"
-SAIDA = RAIZ / "datasets/previsoes/previsoes.csv"
-VEICULOS = RAIZ / "datasets/janelas/veiculos.csv"
-TRAJETOS = RAIZ / "datasets/janelas/trajetos.csv"
+JANELAS_DATASET = RAIZ / "../shared/datasets/janelas/janelas_dataset.csv"
+SAIDA = RAIZ / "../shared/datasets/previsoes/previsoes.csv"
+VEICULOS = RAIZ / "../shared/datasets/janelas/veiculos.csv"
+TRAJETOS = RAIZ / "../shared/datasets/janelas/trajetos.csv"
 GROUP_COL = "session_id"
 
 ## MODELO DE CADA ALVO: (DATASET, MODELO), COM OS NOMES DO 04_treino.ipynb. UM ALVO QUE NÃO ESTÁ AQUI FICA SÓ COM A LABEL.
