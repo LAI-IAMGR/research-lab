@@ -1,0 +1,3 @@
+alvo,k,consistencia_sessoes,consistencia_regras,consistencia_acaso,nmi_veiculo,nmi_banda_velocidade,nmi_classe_estrada,nmi_regras,estabilidade_ari,silhouette,nmi_obd
+piso,3,0.79,0.696,0.6,0.076,0.083,0.077,0.055,0.722,0.05,
+trafego,6,,,,0.233,,,,0.862,0.037,0.079
