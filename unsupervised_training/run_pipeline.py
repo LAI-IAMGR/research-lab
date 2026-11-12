@@ -6,12 +6,19 @@ Uso (no environment iamgr, dentro de unsupervised_training/):
     python run_pipeline.py --desde clusters # só refaz os clusters (sem treinar o TS2Vec outra vez)
     python run_pipeline.py --desde limpeza  # começa num passo (sem voltar a fazer o fetch)
     python run_pipeline.py --sem-outputs    # não guarda os outputs nos notebooks
+    python run_pipeline.py --prever         # fetch, sessões e limpeza com a normalização do modelo, para o prever.py
+    python run_pipeline.py --desde sessoes --prever
 
 Cada notebook corre por ordem e o pipeline para no primeiro erro, para nenhum passo
 usar ficheiros desatualizados de um passo que falhou.
+
+Com --prever não há treino: o 03_limpeza usa as estatísticas de models/normalizacao.json (as do treino do
+encoder) e escreve as sequências em datasets/prever/, sem tocar nas do treino. Depois: o prever.py do
+supervised_training (a base com todas as janelas) e o prever.py desta pasta (ver o prever.py).
 """
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
@@ -71,7 +78,18 @@ def main():
     parser.add_argument("--treino", action="store_true", help="corre também o 04_representacao e o 05_clusters no fim")
     parser.add_argument("--desde", choices=list(PASSOS), default="fetch", help="passo onde começar")
     parser.add_argument("--sem-outputs", action="store_true", help="não guarda os outputs nos notebooks")
+    parser.add_argument("--prever", action="store_true",
+                        help="prepara os dados novos para o prever.py com a normalização do modelo (sem treino)")
     args = parser.parse_args()
+
+    if args.prever:
+        if args.treino or args.desde in TREINO:
+            parser.error("--prever não treina: não junta com --treino nem com --desde representacao / clusters")
+        normalizacao = RAIZ / "models" / "normalizacao.json"
+        if not normalizacao.exists():
+            parser.error(f"{normalizacao} não existe: treina primeiro (o 05_clusters guarda-o com o K-means)")
+        # o kernel dos notebooks herda o ambiente: o 03_limpeza lê esta variável
+        os.environ["NORMALIZACAO_MODELO"] = str(normalizacao)
 
     # numa consola/pipe em cp1252 um carácter como "←" num print de um notebook não pode parar o pipeline
     sys.stdout.reconfigure(errors="replace")
@@ -94,6 +112,8 @@ def main():
         print(f"    ok ({time.time() - t0:.0f} s)", flush=True)
 
     print(f"\npipeline concluído em {time.time() - inicio_total:.0f} s")
+    if args.prever:
+        print("sequências em datasets/prever/; a seguir: ../supervised_training/prever.py e depois prever.py")
 
 
 if __name__ == "__main__":

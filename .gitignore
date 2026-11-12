@@ -224,6 +224,7 @@ shared/datasets/cache_osm/
 models/
 # Output of prever.py (regenerated on every run)
 shared/datasets/previsoes/previsoes.csv
+shared/datasets/previsoes/previsoes_nao_supervisionado.csv
 
 # procura de hiperparâmetros (procurar_hiperparametros.py)
 procura_hp/
@@ -234,3 +235,4 @@ procura.log
 # treino não supervisionado: pontos e sequências (regenerados pelo 02_sessoes / 03_limpeza)
 shared/datasets/janelas/pontos.parquet
 unsupervised_training/datasets/processados/
+unsupervised_training/datasets/prever/

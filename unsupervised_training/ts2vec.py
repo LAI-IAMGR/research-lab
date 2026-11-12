@@ -10,6 +10,8 @@ https://github.com/zhihanyue/ts2vec, adaptado às sequências do 03_limpeza:
 - `canais_dropout`: canais que, no treino, são apagados ao acaso em cada vista, de forma independente (ex.: OBD).
   Assim parte dos pares positivos são "a mesma janela com OBD" e "sem OBD", e o modelo aprende a mesma
   representação com e sem esses canais, em vez de separar os carros com OBD dos que não têm.
+- `aumento`: uma transformação aplicada no treino a cada vista, de forma independente (ex.: `Reamostragem`, que
+  simula um GPS que regista de poucos em poucos segundos). Mesma ideia: o modelo fica igual com e sem ela.
 
 Ideia: duas vistas sobrepostas da mesma sequência (recortes diferentes + máscara aleatória no espaço latente)
 têm de dar a mesma representação nos instantes comuns, e representações diferentes das outras sequências do
@@ -138,11 +140,67 @@ def _duas_vistas(x, m, comp, rng):
     return v1, v2, crop_l
 
 
+## AUMENTO PARA O TRÁFEGO: AMOSTRAGEM IRREGULAR DO GPS
+
+class Reamostragem:
+    """Simula um GPS que regista de G em G segundos (G ao acaso entre 1 e gap_max, em cada passo) e volta a
+    interpolar na grelha de 1 s, como o 03_limpeza faz com os buracos.
+
+    Porquê: o veh02 regista a cada 2-8 s e os outros a cada 1 s. Na grelha de 1 s a velocidade do veh02 fica
+    linear aos bocados e a aceleração em degraus, e o primeiro treino completo aprendeu isso (clusters só do veh02,
+    NMI com o veículo 0.23). Aplicado a cada vista à parte, parte dos pares positivos são "a janela a 1 s" e "a
+    mesma janela reamostrada", e o modelo deixa de distinguir os carros pela forma como a caixa regista.
+
+    Os canais contínuos são interpolados; a aceleração longitudinal e o `parado` são recalculados a partir da
+    velocidade interpolada (com a normalização do 03_limpeza). Os passos sem dados (máscara 0) e os vizinhos
+    deles nunca são mexidos.
+    """
+
+    CONTINUOS = ["speed_kmh", "racio_limite", "rpm", "engine_load_pct", "speed_obd_kmh"]
+
+    def __init__(self, canais, media_std, gap_max=8, p=0.5, parado_kmh=3, acc_max=8, z_max=10):
+        self.i_vel, self.i_acc, self.i_par = (canais.index(c) for c in ["speed_kmh", "accel_long_ms2", "parado"])
+        self.i_cont = [canais.index(c) for c in self.CONTINUOS if c in canais]
+        (self.m_vel, self.s_vel), (self.m_acc, self.s_acc) = media_std["speed_kmh"], media_std["accel_long_ms2"]
+        self.gap_max, self.p, self.parado_kmh, self.acc_max, self.z_max = gap_max, p, parado_kmh, acc_max, z_max
+
+    def __call__(self, x, m):
+        B, T, C = x.shape
+        dev = x.device
+        aplica = torch.rand(B, 1, device=dev) < self.p
+        ## PASSOS GUARDADOS: 0, 0 + G1, 0 + G1 + G2, ... (OS QUE PASSAM DO FIM VÃO PARA O ÚLTIMO)
+        gaps = torch.randint(1, self.gap_max + 1, (B, T), device=dev)
+        pos = (torch.cumsum(gaps, 1) - gaps[:, :1]).clamp(max=T - 1)
+        guarda = torch.zeros(B, T, dtype=torch.bool, device=dev).scatter_(1, pos, True)
+        ## NUNCA INTERPOLAR ATRAVÉS DE PASSOS SEM DADOS: ESSES E OS VIZINHOS (E AS PONTAS) FICAM
+        sem = ~m
+        borda = F.pad(sem[:, :-1], (1, 0), value=True) | F.pad(sem[:, 1:], (0, 1), value=True)
+        guarda = guarda | sem | borda | ~aplica
+
+        t = torch.arange(T, device=dev).expand(B, T)
+        ant = torch.where(guarda, t, torch.zeros_like(t)).cummax(1).values
+        seg = torch.where(guarda, t, torch.full_like(t, T - 1)).flip(1).cummin(1).values.flip(1)
+        w = ((t - ant) / (seg - ant).clamp(min=1)).unsqueeze(-1).to(x.dtype)
+        xa = torch.gather(x, 1, ant.unsqueeze(-1).expand(-1, -1, C))
+        xs = torch.gather(x, 1, seg.unsqueeze(-1).expand(-1, -1, C))
+        y = x.clone()
+        y[:, :, self.i_cont] = (xa + w * (xs - xa))[:, :, self.i_cont]
+
+        ## DERIVADOS DA VELOCIDADE, COMO NO 03_limpeza (SÓ ONDE HÁ DADOS NO PASSO E NO ANTERIOR)
+        vel = y[:, :, self.i_vel] * self.s_vel + self.m_vel
+        acc = (torch.diff(vel, dim=1) / 3.6).clamp(-self.acc_max, self.acc_max)
+        acc = ((acc - self.m_acc) / self.s_acc).clamp(-self.z_max, self.z_max)
+        ok = m[:, 1:] & m[:, :-1]
+        y[:, 1:, self.i_acc] = torch.where(ok, acc, x[:, 1:, self.i_acc])
+        y[:, :, self.i_par] = torch.where(m, (vel <= self.parado_kmh).to(x.dtype), x[:, :, self.i_par])
+        return torch.where(aplica.unsqueeze(-1), y, x)
+
+
 ## MODELO
 
 class TS2Vec:
     def __init__(self, n_canais, dim_saida=128, dim_oculta=64, profundidade=6, lr=1e-3, batch_size=64,
-                 canais_dropout=(), p_canais_dropout=0.5, device=None, seed=42):
+                 canais_dropout=(), p_canais_dropout=0.5, aumento=None, device=None, seed=42):
         torch.manual_seed(seed)
         self.rng = np.random.default_rng(seed)
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
@@ -154,7 +212,8 @@ class TS2Vec:
         self.batch_size = batch_size
         self.canais_dropout = list(canais_dropout)
         self.p_canais_dropout = p_canais_dropout
-        self.config = dict(n_canais=n_canais, dim_saida=dim_saida, dim_oculta=dim_oculta, profundidade=profundidade)
+        self.aumento = aumento              # só no treino; não é guardado com o modelo
+        self.config =dict(n_canais=n_canais, dim_saida=dim_saida, dim_oculta=dim_oculta, profundidade=profundidade)
         self.historico = []
 
     @staticmethod
@@ -181,6 +240,8 @@ class TS2Vec:
 
     def _perda_batch(self, x, m, comp):
         (x1, m1), (x2, m2), crop_l = _duas_vistas(x, m, comp, self.rng)
+        if self.aumento is not None and self.net.training:
+            x1, x2 = self.aumento(x1, m1), self.aumento(x2, m2)
         if self.canais_dropout and self.net.training:
             ## INDEPENDENT PER VIEW: SOME POSITIVE PAIRS ARE "WITH OBD" VS "WITHOUT OBD", SO THE REPRESENTATION
             ## HAS TO BE THE SAME WITH AND WITHOUT THOSE CHANNELS
