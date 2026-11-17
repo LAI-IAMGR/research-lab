@@ -11,8 +11,10 @@ Só modelos de deep learning. Os outros alvos da abordagem supervisionada (`road
 > Estado: **pipeline completo: dados → sequências → TS2Vec → K-means.** O treino completo corre no servidor com GPU.
 > Depois do 2.º treino completo (2026-11-17, ver "Segundo treino completo") mudaram o piso (amostragem regular, sem
 > manobras, centrado por janela, K = 2), os nomes e o K do tráfego (K = 10) e a confiança (calibrada; `CONF_MIN`
-> 0.5): falta o 3.º treino no servidor (`python run_pipeline.py --desde limpeza --treino`). O `prever.py` dá cluster às
-> janelas novas para a API (ver "Previsões"). Opcional: procura de hiperparâmetros (ver abaixo).
+> 0.5). O 3.º treino completo (ver "Terceiro treino completo") confirmou as correções; depois dele mudaram só a
+> referência do piso, a classe `parado` do tráfego e a estabilidade (`05_clusters`, sem treinar outra vez). Falta: o
+> pára-arranca parcial não tem classe própria. O `prever.py` dá cluster às janelas novas para a API (ver
+> "Previsões"). Opcional: procura de hiperparâmetros (ver abaixo).
 
 ## Como correr
 
@@ -209,10 +211,12 @@ Escolhido o **TS2Vec** (contrastivo; também sugerido pela professora para o tr�
   classe na API. O `05_clusters` mostra inércia e silhouette de K = 2 a 10.
 - **Porque não HDBSCAN** (a professora sugere K-means ou HDBSCAN): com vetores de 320 dimensões e sem reduzir a
   dimensão, as distâncias ficam todas parecidas e muitas janelas saem como ruído.
-- Nomes provisórios: piso por vibração média (`bom` / `mau`); tráfego pelos critérios da tabela abaixo, aplicados à
-  **mediana** da velocidade e à **fração de janelas com paragens** de cada cluster (`NOMES_TRAFEGO` no `05_clusters`).
-  Até ao 2.º treino completo usavam-se as médias, e um cluster com ~10 % de janelas paradas e ~77 % de cruzeiro a
-  ~86 km/h tinha `frac_parado` médio 0.16 e saía `pára-arranca`.
+- Nomes provisórios: piso por vibração média (`bom` / `mau`); tráfego pelos critérios da tabela abaixo, aplicados às
+  **medianas** e às **frações de janelas** de cada cluster (`NOMES_TRAFEGO` no `05_clusters`). Até ao 2.º treino
+  completo usavam-se as médias, e um cluster com ~10 % de janelas paradas e ~77 % de cruzeiro a ~86 km/h tinha
+  `frac_parado` médio 0.16 e saía `pára-arranca`. A classe `parado` existe desde o 3.º treino completo: o cluster
+  que o K-means isola com K = 10 são janelas quase só paradas (mediana 1.9 km/h, 78 % do tempo parado), não
+  pára-arranca.
 - **Confiança** (`confianca.py`): pertença `exp(-d² / T)` aos centróides, somada nos clusters com o mesmo nome, com a
   temperatura `T` calibrada nas sessões de validação. Cada janela é codificada 10 vezes com as perturbações a que o
   encoder foi treinado para ser indiferente (máscara de instantes e dropout; no tráfego também OBD apagado e
@@ -224,6 +228,7 @@ Escolhido o **TS2Vec** (contrastivo; também sugerido pela professora para o tr�
 
 | Nome | Critério (no cluster) | Assinatura esperada (professora) |
 |---|---|---|
+| Parado | fração do tempo parado mediana ≥ 50 % | (não está na lista da professora: semáforos, filas paradas, ralenti) |
 | Pára-arranca | ≥ 50 % das janelas com ≥ 15 % do tempo parado | velocidade média muito baixa, muitos arranques/travagens, paragens curtas, RPM baixas |
 | Lento / congestionado | velocidade mediana < 30 km/h | velocidade baixa mas contínua (~15–30 km/h), poucas paragens, rácio baixo |
 | Urbano fluido | 30–60 km/h | paragens ocasionais (semáforos, rotundas) |
@@ -316,20 +321,67 @@ não separa o veh02). O que ainda correu mal, e o que mudou (análise dos `clust
 - A perda de validação muito abaixo da de treino (piso 0.02 contra 1.16) é normal: a validação corre em modo de
   avaliação, sem a máscara de instantes nem os aumentos, e duas vistas quase iguais são fáceis de juntar.
 
+**Terceiro treino completo (servidor, GPU L40S, 2026-11-17; piso K = 2 com 4 canais, tráfego K = 10; os clusters
+refeitos depois só com o `05_clusters`, com a referência nova do piso e a classe `parado`):**
+
+| | Piso | Tráfego |
+|---|---|---|
+| Consistência entre sessões | 0.787 (acaso mantendo velocidade e tipo de via 0.717; acaso 0.692; só velocidade 0.922) | — |
+| Ganho sobre o acaso mantendo velocidade e tipo de via | **0.248** (regras antigas 0.209) | — |
+| NMI com o veículo / `desvio_veiculo` | 0.000 / 0.137 (veh02, só 84 janelas) | 0.088 / 0.297 |
+| NMI com a banda de velocidade / classe OSM / viragem | **0.011** / 0.017 / 0.055 | — |
+| NMI com "tem OBD" | — | 0.042 |
+| Paragens (`parado`): precisão / recall | — | 1.00 / 0.29 |
+| Pára-arranca parcial no `pára-arranca` | — | **0** (sem classe própria) |
+| Estabilidade (ARI, 100 reinícios) | 0.997 | 0.908 |
+| Silhouette | 0.036 | 0.044 |
+| Confiança: mediana / conf ≥ 0.5 | 0.94 / 100 % | 1.00 / 99.9 % |
+
+- **Piso**: 13 254 janelas (`bom` 56 %, `mau` 44 %); o veh02 tem só 84 (o resto fica `unknown`) e já não cai todo no
+  `mau` (58 %, os outros 44 %). Mediana 70 / 57 km/h (era 79 / 43). O `mau` é vibração: nas janelas com pouca
+  viragem a fração de `mau` sobe de 0 % a 74 % com a vibração, e nas de pouca vibração a viragem quase não a muda
+  (1-4 %). As janelas com mais viragem continuam mais vezes `mau` (20 % → 74 %, entre 40 e 100 km/h) porque também
+  têm mais vibração: não se sabe quanto é piso das curvas e quanto é manobra que a regressão não tirou. O empedrado é
+  73 % `mau` (51 % nas outras janelas às mesmas velocidades; só 70 janelas). As labels das regras concordam: `poor`
+  86 % `mau`, `good` 75 % `bom`. Os dois clusters são um corte de um contínuo de vibração (silhouette 0.036), não
+  dois grupos naturais. Mais consistentes por estrada que as regras antigas (ganho 0.248 contra 0.209).
+- **Tráfego**: as 156 janelas quase só paradas estão todas no `parado` (2.2 % das janelas, mediana 1.9 km/h) e o
+  cruzeiro estável tem cluster próprio (93 % num cluster `via rápida livre`). Classes juntas: `urbano fluido` 55 %
+  (30-57 km/h; também 75 % das janelas a 60-80 km/h: não há `estrada fluida`), `via rápida livre` 34 %, `lento` 8 %,
+  `parado` 2 %. O pára-arranca parcial (812 janelas, 15-85 % parado) vai 40 % para `urbano fluido`, 37 % para
+  `lento` e 19 % para `parado`. À mesma velocidade os veículos caem quase sempre nas mesmas classes (o
+  `desvio_veiculo` alto é onde cada um conduz: o veh03 tem 53 % das janelas acima de 100 km/h); a 80-100 km/h o veh01
+  é `via rápida livre` em 89 % e os outros em 61 %.
+- **Confiança calibrada**: no piso a confiança e a concordância medida batem certo em todas as faixas (0.55 / 0.55,
+  0.65 / 0.65, 0.75 / 0.74, 0.85 / 0.84, 0.97 / 0.97). No tráfego quase tudo fica perto de 1: o encoder quase nunca
+  muda a classe de uma janela com as perturbações (concordância média 0.97).
+- **Mudou depois** (só `05_clusters`): a referência do piso passou da velocidade sozinha para o acaso mantendo
+  velocidade e tipo de via; o cluster das janelas paradas chama-se `parado` (antes `pára-arranca`); a estabilidade
+  usa os 100 reinícios do K-means final (com 10, metade das seeds não isolava as janelas paradas e o ARI do tráfego
+  dava 0.80).
+
 ### 4. Avaliação (sem labels): feita no `05_clusters`
 
 - **Piso: consistência entre sessões** (métrica principal): para cada `osm_way` percorrida em ≥ 2 sessões, a fração
-  de sessões que concordam com o cluster mais comum dessa estrada; comparada com a das regras antigas, com o acaso
-  (clusters baralhados) e com uma classificação **só pela velocidade** (quantis com as mesmas proporções). A mesma
-  estrada é percorrida a velocidades parecidas, por isso a velocidade sozinha já é consistente: os clusters do piso só
-  mostram algo para além dela se a baterem.
+  de sessões que concordam com o cluster mais comum dessa estrada. A **referência a bater** é o acaso mantendo a
+  banda de velocidade e a classe da estrada (os clusters baralhados só dentro de cada grupo: o que se teria se o
+  cluster só dependesse delas), e `ganho_consistencia` = (consistência − referência) / (1 − referência); o mesmo
+  para as regras antigas (`ganho_regras`, com a sua própria referência), o que compara os dois mesmo com proporções
+  de classes diferentes. Também o acaso simples e uma classificação **só pela velocidade** (quantis com as mesmas
+  proporções), como contexto. Até ao 3.º treino completo a referência era a velocidade sozinha, porque os clusters a
+  seguiam; com clusters quase independentes da velocidade (NMI 0.011) ela mede quão constante é a velocidade numa
+  estrada (0.92), não o piso.
 - **Independência do veículo**: NMI entre cluster e veículo (nos dois alvos) e, no tráfego, entre cluster e "tem OBD";
   `desvio_veiculo`, a maior diferença entre a fração de uma classe num veículo e em todas as janelas (o NMI não vê
   um veículo pequeno todo numa classe).
 - **Piso não é velocidade, tipo de via nem curvas**: NMI entre cluster e banda de velocidade, classe OSM e quintil
   da viragem (desvio-padrão da taxa de viragem na janela).
-- **Tráfego**: precisão e recall do `pára-arranca` em relação às janelas com ≥ 15 % do tempo parado.
-- **Estabilidade**: ARI médio entre K-means com 5 seeds diferentes.
+- **Tráfego**: precisão e recall das classes de paragens (`parado` + `pára-arranca`) em relação às janelas com
+  ≥ 15 % do tempo parado (`paragens_*`), e a fração do pára-arranca parcial (15-85 % parado, ≥ 1 paragem) que cai
+  no `pára-arranca` (`paraarranca_recall`).
+- **Estabilidade**: ARI médio entre K-means com 5 seeds diferentes, cada um com os 100 reinícios do K-means final.
+  Com só 10 reinícios metade das seeds não isolava as janelas paradas (as de menor inércia isolam sempre), e o ARI
+  subestimava a estabilidade do modelo guardado.
 - Silhouette e inércia para K = 2 a 10.
 - **Confiança**: temperatura, erro da calibração, confiança mediana e fração de janelas com conf ≥ `CONF_MIN`, e a
   tabela de fiabilidade (por faixa de confiança, a concordância medida) no `05_clusters`.
@@ -367,6 +419,7 @@ engana (K = 1 dá consistência 1). Se a equipa quiser, depois de ver os resulta
 - **OBD só em 2 dos 3 veículos**: mitigado com o dropout dos canais OBD por vista (ver passo 3); verificar sempre o NMI
   com "tem OBD". Se subir: treinar só com os canais GPS + rácio e usar o OBD apenas para interpretar os clusters.
 - Sem posição do acelerador: a distinção ralenti / subida fica só com RPM e carga do motor.
-- O pára-arranca é raro (~5–8 % das janelas): com K = 10 as janelas paradas ficam isoladas, mas o pára-arranca
-  parcial (15-85 % parado) continua no lento. Se a precisão ou o recall do `pára-arranca` (`avaliacao.csv`) forem
-  baixos, subir K em `K_FINAL` e correr só `python run_pipeline.py --desde clusters` (não volta a treinar).
+- O pára-arranca é raro (~5 % das janelas): com K = 10 as janelas paradas ficam isoladas (`parado`), mas o
+  pára-arranca parcial (15-85 % parado) divide-se entre `lento` e `urbano fluido` (`paraarranca_recall` 0). Opções:
+  janelas de tráfego mais longas (`TRAFEGO_JANELA_S = 120`, treinar outra vez) ou K maior (só
+  `python run_pipeline.py --desde clusters`).
