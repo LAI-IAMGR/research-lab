@@ -13,8 +13,8 @@ Cada notebook corre por ordem e o pipeline para no primeiro erro, para nenhum pa
 usar ficheiros desatualizados de um passo que falhou.
 
 Com --prever não há treino: o 03_limpeza usa as estatísticas de models/normalizacao.json (as do treino do
-encoder) e escreve as sequências em datasets/prever/, sem tocar nas do treino. Depois: o prever.py do
-supervised_training (a base com todas as janelas) e o prever.py desta pasta (ver o prever.py).
+encoder) e escreve as sequências em datasets/prever/, sem tocar nas do treino. Depois: python prever.py
+(as previsões para a API).
 """
 
 import argparse
@@ -113,7 +113,7 @@ def main():
 
     print(f"\npipeline concluído em {time.time() - inicio_total:.0f} s")
     if args.prever:
-        print("sequências em datasets/prever/; a seguir: ../supervised_training/prever.py e depois prever.py")
+        print("sequências em datasets/prever/; a seguir: python prever.py")
 
 
 if __name__ == "__main__":

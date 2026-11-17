@@ -13,8 +13,8 @@ Só modelos de deep learning. Os outros alvos da abordagem supervisionada (`road
 > manobras, centrado por janela, K = 2), os nomes e o K do tráfego (K = 10) e a confiança (calibrada; `CONF_MIN`
 > 0.5). O 3.º treino completo (ver "Terceiro treino completo") confirmou as correções; depois dele mudaram só a
 > referência do piso, a classe `parado` do tráfego e a estabilidade (`05_clusters`, sem treinar outra vez). Falta: o
-> pára-arranca parcial não tem classe própria. O `prever.py` dá cluster às janelas novas para a API (ver
-> "Previsões"). Opcional: procura de hiperparâmetros (ver abaixo).
+> pára-arranca parcial não tem classe própria. O `prever.py` dá cluster às janelas novas e é a fonte da API (só estes
+> dois alvos; ver "Previsões"). Opcional: procura de hiperparâmetros (ver abaixo).
 
 ## Como correr
 
@@ -42,29 +42,35 @@ para testar.
 | `resultados/clusters_<alvo>.parquet`, `perfil_<alvo>.csv`, `avaliacao.csv`, `escolha_k.csv`, `graficos/` | `05_clusters` | cluster, classe e confiança de cada janela, perfil e avaliação |
 | `models/kmeans_<alvo>.joblib`, `models/normalizacao.json` | `05_clusters` | K-means, nome de cada cluster, temperatura da confiança e as estatísticas do `03_limpeza` com que o encoder foi treinado (para o `prever.py`) |
 | `datasets/prever/` | `03_limpeza` em modo prever | sequências dos dados novos, com a normalização do treino |
-| `../shared/datasets/previsoes/previsoes_nao_supervisionado.csv` | `prever.py` | todas as janelas, com o piso e o tráfego por clusters (para a API) |
+| `../shared/datasets/previsoes/previsoes_nao_supervisionado.csv` | `prever.py` | todas as janelas, com o piso e o tráfego por clusters (a fonte da API) |
 
 ### Previsões (para a API)
 
-Depois do treino (o `05_clusters` guarda o K-means e a normalização em `models/`; com um encoder já treinado basta
-`python run_pipeline.py --desde clusters`):
+As previsões desta abordagem são a verdade da API: a API só tem estes dois alvos e não depende do
+`supervised_training`. Depois do treino (o `05_clusters` guarda o K-means e a normalização em `models/`; com um
+encoder já treinado basta `python run_pipeline.py --desde clusters`):
 
 - python run_pipeline.py --prever (dados novos: fetch, sessões e sequências com a normalização **do treino**, em `datasets/prever/`)
-- python ../supervised_training/prever.py --modelos models_producao (a base: todas as janelas, `road_group` e `surface_type`)
 - python prever.py (escreve `../shared/datasets/previsoes/previsoes_nao_supervisionado.csv`)
-- na API: uv run python -m scripts.load_janelas --csv ../research-lab/shared/datasets/previsoes/previsoes_nao_supervisionado.csv --replace
+- na API: uv run python -m scripts.load_janelas --replace (lê esse ficheiro por omissão)
 
-A saída é o `previsoes.csv` do supervisionado com o `road_condition_*` substituído pelo cluster do piso
-(`good` / `poor`, e `fair` com K = 3; `unknown` nas janelas sem sequência de piso, o que inclui quase todas as do
-veh02) e colunas novas `traffic_flow_pred`, `_conf` e `_modelo`: cada janela fica com a classe da janela de tráfego de
-60 s da mesma sessão que mais se sobrepõe no tempo (os clusters com o mesmo nome, `urbano fluido` e `urbano fluido 2`,
-são uma só classe).
+O `prever.py` lê as janelas dos ficheiros partilhados do `02_sessoes` (`janelas_dataset.csv`, `trajetos.csv` e a
+tabela `veiculos.csv`, a mesma do supervisionado) e escreve uma linha por janela: os dados da janela sem o IMEI, as
+labels das regras só de `road_condition`, `traffic_flow` e `anomaly` (para comparar), e as previsões:
+
+| Colunas | Classes |
+|---|---|
+| `road_condition_pred`, `_conf`, `_modelo`, `_cluster` | `good` / `poor` (`fair` com K = 3), pelo `PISO_API`; `unknown` com conf 0 nas janelas sem sequência de piso (quase todas as do veh02) |
+| `traffic_flow_pred`, `_conf`, `_modelo`, `_cluster` | `stopped`, `stop_and_go`, `slow`, `urban_flow`, `road_flow`, `highway_flow`, pelo `TRAFEGO_API` (`parado`, `pára-arranca`, `lento / congestionado`, ...): a classe da janela de tráfego de 60 s da mesma sessão que mais se sobrepõe no tempo; `unknown` com conf 0 quando nenhuma se sobrepõe |
+
+Os clusters com o mesmo nome (`urbano fluido` e `urbano fluido 2`) são uma só classe; o `_cluster` guarda o número
+do K-means. Um nome de cluster que não está no `PISO_API` / `TRAFEGO_API` para o `prever.py`: tem de ser
+acrescentado aí e nos tipos da API (`RoadCondition` / `TrafficFlow` em `api/app/schemas/janela.py`).
 
 O `_conf` é a pertença calibrada do `confianca.py`: `exp(-d² / T)` aos centróides, com a temperatura `T` calibrada no
 `05_clusters` para que conf = 0.7 queira dizer "em ~70 % das perturbações a que o encoder é indiferente, a janela fica
 na mesma classe". A API mostra `unknown` abaixo de `CONF_MIN = 0.5` (`api/app/core/config.py`; pode ser mudado pela
-variável de ambiente `CONF_MIN`). A API ignora colunas que não conhece: para mostrar o tráfego tem de ganhar as colunas
-`traffic_flow_pred` / `_conf` / `_modelo` no modelo `Janela`.
+variável de ambiente `CONF_MIN`).
 
 O `03_limpeza` em modo prever nunca recalcula o split nem as estatísticas: os dados novos chegam ao encoder na escala
 com que ele foi treinado. As sequências e o `normalizacao.json` do treino (`datasets/processados/`) não são tocados.
@@ -402,7 +408,8 @@ engana (K = 1 dá consistência 1). Se a equipa quiser, depois de ver os resulta
 
 ### 6. Por fazer
 
-- API: colunas `traffic_flow_pred` / `_conf` / `_modelo` no modelo `Janela` (ver "Previsões").
+- Front end: passar a usar só `road_condition` e `traffic_flow` (a API já não tem `road_group`, `surface_type` nem
+  `speed_compliance`) e as classes novas do tráfego (ver "Previsões").
 
 ## Riscos
 

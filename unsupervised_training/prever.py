@@ -1,26 +1,34 @@
 """Dá a cada janela um cluster de piso e de tráfego, com os modelos do treino não supervisionado.
 
 Uso (no environment iamgr, dentro de unsupervised_training/), depois do treino (run_pipeline.py --treino):
-    python run_pipeline.py --prever                                      # dados novos -> sequências (normalização do treino)
-    python ../supervised_training/prever.py --modelos models_producao    # base: todas as janelas, road_group, surface_type
-    python prever.py                                                     # piso e tráfego por clusters
-    python prever.py --base outra_base.csv --saida outra_saida.csv
+    python run_pipeline.py --prever          # dados novos -> janelas e sequências (normalização do treino)
+    python prever.py                         # piso e tráfego por clusters
+    python prever.py --saida outra_saida.csv
 
-Não treina nada. Usa de models/ o encoder TS2Vec (ts2vec_<alvo>.pt, do 04_representacao), o K-means com os nomes
-dos clusters (kmeans_<alvo>.joblib) e as estatísticas do 03_limpeza com que o encoder foi treinado
+Não treina nada e não depende do supervised_training: a saída só tem previsões dos dois alvos desta abordagem
+(road_condition e traffic_flow). Usa de models/ o encoder TS2Vec (ts2vec_<alvo>.pt, do 04_representacao), o K-means
+com os nomes dos clusters (kmeans_<alvo>.joblib) e as estatísticas do 03_limpeza com que o encoder foi treinado
 (normalizacao.json), estes dois guardados pelo 05_clusters. As sequências vêm do 03_limpeza em modo prever
 (datasets/prever/), normalizadas com essas estatísticas e nunca com estatísticas recalculadas nos dados novos.
 
-A base é o previsoes.csv do supervisionado: todas as janelas do janelas_dataset.csv, com os dados, as labels, o
-trajeto e as previsões de road_group e surface_type, que esta abordagem não tem. A saída é essa tabela, com:
-    road_condition_pred, _conf, _modelo    substituídos pelo cluster do piso (bom / mau -> good / poor; com K = 3 também
-                                           razoável -> fair); "unknown" com conf 0 nas janelas sem sequência de piso
-                                           (menos de PISO_N_PONTOS pontos acima de 20 km/h com amostragem regular, no
-                                           03_limpeza: inclui quase todas as do veh02, que regista a cada 2-8 s)
-    traffic_flow_pred, _conf, _modelo      novos: o cluster da janela de tráfego (60 s) da mesma sessão que mais se
-                                           sobrepõe no tempo; vazios quando nenhuma se sobrepõe
+As janelas vêm dos ficheiros partilhados que o 02_sessoes escreve (janelas_dataset.csv e trajetos.csv). A saída tem
+todas as janelas (para substituir a tabela inteira na base de dados), uma por linha, com:
+    os dados da janela (medições, medianas dos sensores, colunas osm_*), sem o IMEI (R8), como o 02_sessoes os escreveu
+    vehicle_id                             veh01, veh02, ... (a mesma tabela imei -> id do supervisionado,
+                                           ../shared/datasets/janelas/veiculos.csv)
+    road_condition_label, traffic_flow_label, anomaly_label    as labels das regras do 02_sessoes (só para comparar;
+                                           as dos outros alvos do supervisionado não entram)
+    road_condition_pred, _conf, _modelo    a classe do cluster do piso (PISO_API: bom / mau -> good / poor; com K = 3
+                                           também razoável -> fair); "unknown" com conf 0 nas janelas sem sequência de
+                                           piso (menos de PISO_N_PONTOS pontos acima de 20 km/h com amostragem regular,
+                                           no 03_limpeza: inclui quase todas as do veh02, que regista a cada 2-8 s)
+    traffic_flow_pred, _conf, _modelo      a classe do cluster (TRAFEGO_API: parado -> stopped, lento / congestionado
+                                           -> slow, urbano fluido -> urban_flow, via rápida livre -> highway_flow, ...)
+                                           da janela de tráfego (60 s) da mesma sessão que mais se sobrepõe no tempo;
+                                           "unknown" com conf 0 quando nenhuma se sobrepõe
     road_condition_cluster, traffic_flow_cluster    o número do cluster no K-means (para análise)
-    model_version, processed_utc           a versão do supervisionado + a destes modelos, e a hora desta execução
+    model_version, processed_utc           a versão destes modelos e a hora desta execução (R7)
+    trajeto                                os pontos GPS da janela, JSON [[lat, lon], ...] (de trajetos.csv)
 
 conf: o K-means não dá probabilidades. Usa-se a pertença calibrada do confianca.py: exp(-d² / T) a cada centróide,
 somada nos clusters com o mesmo nome (`urbano fluido` e `urbano fluido 2` são a mesma classe), com a temperatura T
@@ -45,12 +53,21 @@ RAIZ = Path(__file__).resolve().parent
 MODELS_DIR = RAIZ / "models"
 PREVER_DIR = RAIZ / "datasets" / "prever"
 JANELAS_DATASET = RAIZ / "../shared/datasets/janelas/janelas_dataset.csv"
-BASE = RAIZ / "../shared/datasets/previsoes/previsoes.csv"
+TRAJETOS = RAIZ / "../shared/datasets/janelas/trajetos.csv"
+VEICULOS = RAIZ / "../shared/datasets/janelas/veiculos.csv"
 SAIDA = RAIZ / "../shared/datasets/previsoes/previsoes_nao_supervisionado.csv"
 
-## NOMES DO PISO NO 05_clusters -> CLASSES DA API (RoadCondition)
+## SÓ OS DOIS ALVOS DESTA ABORDAGEM: AS LABELS DAS REGRAS DELES (E A anomaly) FICAM COMO <alvo>_label, PARA COMPARAR;
+## AS DOS OUTROS ALVOS DO SUPERVISIONADO SAEM
+LABELS = ["road_condition", "traffic_flow", "anomaly"]
+OUTROS_ALVOS = ["road_group", "surface_type", "speed_compliance"]
+
+## NOMES DOS CLUSTERS NO 05_clusters (NOMES_PISO, NOMES_TRAFEGO, SEM O NÚMERO) -> CLASSES DA API (RoadCondition,
+## TrafficFlow em api/app/schemas/janela.py). UM NOME NOVO TEM DE SER ACRESCENTADO AQUI E NA API
 PISO_API = {"bom": "good", "razoável": "fair", "mau": "poor"}
-SEM_PISO = "unknown"
+TRAFEGO_API = {"parado": "stopped", "pára-arranca": "stop_and_go", "lento / congestionado": "slow",
+               "urbano fluido": "urban_flow", "estrada fluida": "road_flow", "via rápida livre": "highway_flow"}
+SEM_CLASSE = "unknown"  # janela sem sequência de piso / sem janela de tráfego que se sobreponha
 CONF_MIN = 0.5          # o front end mostra "unknown" abaixo disto (R5, CONF_MIN da API); aqui só para o resumo
 MODELO = "TS2Vec + K-means (K = {k})"
 
@@ -61,6 +78,15 @@ def sha256(caminho):
 
 def epoca_s(datas):
     return (datas - pd.Timestamp("1970-01-01", tz="UTC")).dt.total_seconds()
+
+
+def classes_api(pred, mapa, alvo):
+    """Nome do cluster -> classe da API; para se um nome não tiver classe (a API não o aceitaria)."""
+    sem = sorted(set(pred) - set(mapa))
+    if sem:
+        raise SystemExit(f"{alvo}: os clusters {sem} não têm classe da API: acrescenta-os ao "
+                         f"{'PISO_API' if alvo == 'piso' else 'TRAFEGO_API'} (e à API, api/app/schemas/janela.py)")
+    return pred.map(mapa)
 
 
 def clusters(alvo):
@@ -97,6 +123,20 @@ def clusters(alvo):
     return meta.assign(cluster=cluster, classe=nomes.to_numpy()[cluster], pred=pred, conf=conf.round(4)), len(nomes)
 
 
+def ids_veiculos(jan):
+    """imei -> veh01, veh02, ... (R8). A tabela é a mesma do supervisionado, para cada carro ter o mesmo id nas duas
+    abordagens e nas execuções seguintes; um IMEI novo ganha o id seguinte, pela mesma ordem (o seu primeiro início)."""
+    mapa = (pd.read_csv(VEICULOS, dtype=str) if VEICULOS.exists()
+            else pd.DataFrame(columns=["imei", "vehicle_id"]))
+    conhecidos = set(mapa["imei"])
+    novos = [i for i in jan.sort_values("inicio")["imei"].unique() if i not in conhecidos]
+    if novos:
+        ids = [f"veh{len(mapa) + k + 1:02d}" for k in range(len(novos))]
+        mapa = pd.concat([mapa, pd.DataFrame({"imei": novos, "vehicle_id": ids})], ignore_index=True)
+        mapa.to_csv(VEICULOS, index=False)
+    return jan["imei"].map(dict(zip(mapa["imei"], mapa["vehicle_id"])))
+
+
 def trafego_por_janela(base, traf, janela_s):
     """Para cada janela da API, a janela de tráfego da mesma sessão que mais se sobrepõe no tempo (opção (a))."""
     jan = pd.DataFrame({"janela_key": base["janela_key"],
@@ -116,58 +156,56 @@ def trafego_por_janela(base, traf, janela_s):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", default=str(BASE), help="previsoes.csv do supervisionado (todas as janelas)")
     parser.add_argument("--saida", default=str(SAIDA), help="ficheiro CSV com as previsões")
     args = parser.parse_args()
-    caminho_base, saida = Path(args.base), Path(args.saida)
+    saida = Path(args.saida)
 
     norm_path = MODELS_DIR / "normalizacao.json"
     if not norm_path.exists():
         raise SystemExit(f"{norm_path} não existe: python run_pipeline.py --desde clusters (guarda-o com o K-means)")
     with norm_path.open(encoding="utf-8") as f:
         janela_trafego_s = json.load(f)["trafego"]["janela_s"]
+    for p in (JANELAS_DATASET, TRAJETOS):
+        if not p.exists():
+            raise SystemExit(f"{p} não existe: python run_pipeline.py --prever (o 02_sessoes escreve-o)")
 
-    ## BASE: TUDO COMO TEXTO, PARA AS COLUNAS QUE NÃO MUDAM SAÍREM IGUAIS AO QUE O SUPERVISIONADO ESCREVEU
-    if not caminho_base.exists():
-        raise SystemExit(f"{caminho_base} não existe: corre primeiro o prever.py do supervised_training")
-    base = pd.read_csv(caminho_base, dtype=str, keep_default_na=False)
-    atuais = set(pd.read_csv(JANELAS_DATASET, usecols=["janela_key"])["janela_key"])
-    if set(base["janela_key"]) != atuais:
-        raise SystemExit(f"{caminho_base} não tem as janelas do janelas_dataset.csv atual: corre primeiro o "
-                         "prever.py do supervised_training")
+    ## JANELAS: TUDO COMO TEXTO, PARA OS DADOS SAÍREM IGUAIS AO QUE O 02_sessoes ESCREVEU
+    jan = pd.read_csv(JANELAS_DATASET, dtype=str, keep_default_na=False)
+    atuais = set(jan["janela_key"])
 
     piso, k_piso = clusters("piso")
     traf, k_traf = clusters("trafego")
     if not set(piso["janela_key"]) <= atuais:
         raise SystemExit("as sequências do piso não são das janelas atuais: python run_pipeline.py --desde sessoes --prever")
 
-    out = base.copy()
+    out = (jan.drop(columns=["janela_id", "imei", *OUTROS_ALVOS])
+           .rename(columns={t: f"{t}_label" for t in LABELS}))
+    out.insert(out.columns.get_loc("session_id") + 1, "vehicle_id", ids_veiculos(jan))
     chave = out["janela_key"]
 
     p = piso.set_index("janela_key")
     tem_piso = chave.isin(p.index)
-    out["road_condition_pred"] = chave.map(p["pred"].map(lambda n: PISO_API.get(n, n))).fillna(SEM_PISO)
+    out["road_condition_pred"] = chave.map(classes_api(p["pred"], PISO_API, "piso")).fillna(SEM_CLASSE)
     out["road_condition_conf"] = chave.map(p["conf"]).fillna(0.0)
     out["road_condition_modelo"] = MODELO.format(k=k_piso)
     out["road_condition_cluster"] = chave.map(p["cluster"]).astype("Int64")
 
-    t = trafego_por_janela(base, traf, janela_trafego_s)
+    t = trafego_por_janela(jan, traf, janela_trafego_s)
     tem_traf = chave.isin(t.index)
-    out["traffic_flow_pred"] = chave.map(t["pred"]).fillna("")
-    out["traffic_flow_conf"] = chave.map(t["conf"])
-    out["traffic_flow_modelo"] = np.where(tem_traf, MODELO.format(k=k_traf), "")
+    out["traffic_flow_pred"] = chave.map(classes_api(t["pred"], TRAFEGO_API, "trafego")).fillna(SEM_CLASSE)
+    out["traffic_flow_conf"] = chave.map(t["conf"]).fillna(0.0)
+    out["traffic_flow_modelo"] = MODELO.format(k=k_traf)
     out["traffic_flow_cluster"] = chave.map(t["cluster"]).astype("Int64")
 
-    ## AS COLUNAS NOVAS AO PÉ DO road_condition; O TRAJETO (GRANDE) CONTINUA NO FIM
-    novas = ["road_condition_cluster", "traffic_flow_pred", "traffic_flow_conf", "traffic_flow_modelo",
-             "traffic_flow_cluster"]
-    resto = [c for c in out.columns if c not in novas]
-    i = resto.index("road_condition_modelo") + 1
-    out = out[resto[:i] + novas + resto[i:]]
-
     versao = datetime.fromtimestamp(max(f.stat().st_mtime for f in MODELS_DIR.glob("*") if f.is_file()), UTC)
-    out["model_version"] = out["model_version"] + "+ns-" + versao.strftime("%Y%m%d-%H%M")
+    out["model_version"] = "ns-" + versao.strftime("%Y%m%d-%H%M")
     out["processed_utc"] = datetime.now(UTC).isoformat(timespec="seconds")
+
+    ## O TRAJETO (GRANDE) NO FIM; VEM DO 02_sessoes DA MESMA EXECUÇÃO, POR ISSO TEM DE HAVER UM POR JANELA
+    out["trajeto"] = chave.map(pd.read_csv(TRAJETOS, index_col="janela_key")["trajeto"])
+    if out["trajeto"].isna().any():
+        raise SystemExit(f"{out['trajeto'].isna().sum()} janelas sem trajeto: {TRAJETOS} não é da mesma execução "
+                         "do 02_sessoes (python run_pipeline.py --desde sessoes --prever)")
 
     ## RESUMO (R6): ONDE HÁ LABEL DAS REGRAS, QUANTAS VEZES O CLUSTER CONCORDA (SÓ REFERÊNCIA: AS REGRAS NÃO SÃO VERDADE)
     lab = out["road_condition_label"]

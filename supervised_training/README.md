@@ -25,9 +25,11 @@ O pipeline para no primeiro notebook que falhar.
 
 Depois de o pipeline correr (no servidor, por cron, uma vez por dia):
 
-- python run_pipeline.py && python procurar_hiperparametros.py --retreinar && python prever.py --modelos models_producao && (cd ../../api && uv run python -m scripts.load_janelas --replace)
+- python run_pipeline.py && python procurar_hiperparametros.py --retreinar && python prever.py --modelos models_producao
 
-Nota: o `load_janelas` da API ainda lê `research-lab/datasets/previsoes/previsoes.csv`; o ficheiro passou para `research-lab/shared/datasets/previsoes/previsoes.csv` e a API tem de ser ajustada.
+A API já não usa estas previsões: serve as do não supervisionado (`../unsupervised_training/prever.py`, só
+`road_condition` e `traffic_flow`). O `previsoes.csv` daqui fica só como referência e não é carregado na API (não tem
+as colunas que ela espera).
 
 O `--retreinar` treina os modelos de `MODELOS` (no `prever.py`) nos dados novos, com os hiperparâmetros guardados em `resultados_otimizados/hiperparametros/estudos/`, e guarda-os em `models_producao/`. Não faz procura; se falhar, os modelos anteriores ficam como estavam.
 

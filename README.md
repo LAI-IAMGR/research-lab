@@ -11,7 +11,7 @@ research-lab/
 │   │   ├── brutos/           # telemetry_YYYY-MM-DD.csv (01_fetch_telemetry)
 │   │   ├── cache_osm/        # estradas do Overpass por quadrado (ignorado pelo git)
 │   │   ├── janelas/          # janelas, trajetos, sessões, veículos (02_sessoes)
-│   │   └── previsoes/        # previsoes.csv para a API (prever.py)
+│   │   └── previsoes/        # previsoes_nao_supervisionado.csv para a API (unsupervised_training/prever.py)
 │   └── docs/
 ├── supervised_training/      # investigação inicial: classificação com labels de regras/OSM
 └── unsupervised_training/    # nova abordagem: os modelos descobrem as classes sozinhos
