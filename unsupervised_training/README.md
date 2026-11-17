@@ -2,21 +2,25 @@
 
 Objetivo: os modelos aprendem sozinhos a estrutura dos dados e as classes saem daí, só para dois alvos:
 
-- **road_condition**: estado do piso (ex.: bom / razoável / mau)
+- **road_condition**: estado do piso (bom / mau; com K = 3 também razoável)
 - **traffic_flow**: estado do tráfego (ex.: pára-arranca / lento / urbano fluido / via rápida livre)
 
 Só modelos de deep learning. Os outros alvos da abordagem supervisionada (`road_group`, `surface_type`,
 `speed_compliance`) ficam de fora.
 
-> Estado: **pipeline completo: dados → sequências → TS2Vec → K-means.** Testado aqui em CPU com 3 épocas; o treino
-> completo corre no servidor com GPU. O `prever.py` dá cluster às janelas novas para a API (ver "Previsões"). Falta:
-> procura de hiperparâmetros (opcional, ver abaixo).
+> Estado: **pipeline completo: dados → sequências → TS2Vec → K-means.** O treino completo corre no servidor com GPU.
+> Depois do 2.º treino completo (2026-11-17, ver "Segundo treino completo") mudaram o piso (amostragem regular, sem
+> manobras, centrado por janela, K = 2), os nomes e o K do tráfego (K = 10) e a confiança (calibrada; `CONF_MIN`
+> 0.5): falta o 3.º treino no servidor (`python run_pipeline.py --desde limpeza --treino`). O `prever.py` dá cluster às
+> janelas novas para a API (ver "Previsões"). Opcional: procura de hiperparâmetros (ver abaixo).
 
 ## Como correr
 
 Dentro desta pasta, no environment `iamgr` (precisa do `pyarrow`, já no `environment.yaml`):
 
 - python run_pipeline.py --desde sessoes --treino (tudo menos o fetch: sessões, pontos, sequências, TS2Vec, clusters)
+- python run_pipeline.py --desde limpeza --treino (refaz as sequências, treina o TS2Vec e refaz os clusters; é o
+  que é preciso depois de mudar o `03_limpeza`, sem voltar a ler os dados brutos)
 - python run_pipeline.py --desde representacao (só treina o TS2Vec e refaz os clusters)
 - python run_pipeline.py --desde clusters (só refaz o K-means, ex.: depois de mudar `K_FINAL`)
 - nohup python run_pipeline.py --desde sessoes --treino > pipeline.log 2>&1 & (no servidor)
@@ -32,9 +36,9 @@ para testar.
 | `datasets/processados/trafego.npz` + `trafego_meta.parquet` | `03_limpeza` | sequências do tráfego, janelas de tempo |
 | `datasets/processados/normalizacao.json` | `03_limpeza` | split, canais e estatísticas de normalização |
 | `models/ts2vec_<alvo>.pt` | `04_representacao` | encoder TS2Vec treinado |
-| `datasets/processados/<alvo>_embeddings.npy` | `04_representacao` | um vetor de 128 por janela |
-| `resultados/clusters_<alvo>.parquet`, `perfil_<alvo>.csv`, `avaliacao.csv`, `escolha_k.csv`, `graficos/` | `05_clusters` | cluster de cada janela, perfil e avaliação |
-| `models/kmeans_<alvo>.joblib`, `models/normalizacao.json` | `05_clusters` | K-means, nome de cada cluster e as estatísticas do `03_limpeza` com que o encoder foi treinado (para o `prever.py`) |
+| `datasets/processados/<alvo>_embeddings.npy` | `04_representacao` | um vetor de 320 por janela |
+| `resultados/clusters_<alvo>.parquet`, `perfil_<alvo>.csv`, `avaliacao.csv`, `escolha_k.csv`, `graficos/` | `05_clusters` | cluster, classe e confiança de cada janela, perfil e avaliação |
+| `models/kmeans_<alvo>.joblib`, `models/normalizacao.json` | `05_clusters` | K-means, nome de cada cluster, temperatura da confiança e as estatísticas do `03_limpeza` com que o encoder foi treinado (para o `prever.py`) |
 | `datasets/prever/` | `03_limpeza` em modo prever | sequências dos dados novos, com a normalização do treino |
 | `../shared/datasets/previsoes/previsoes_nao_supervisionado.csv` | `prever.py` | todas as janelas, com o piso e o tráfego por clusters (para a API) |
 
@@ -49,10 +53,16 @@ Depois do treino (o `05_clusters` guarda o K-means e a normalização em `models
 - na API: uv run python -m scripts.load_janelas --csv ../research-lab/shared/datasets/previsoes/previsoes_nao_supervisionado.csv --replace
 
 A saída é o `previsoes.csv` do supervisionado com o `road_condition_*` substituído pelo cluster do piso
-(`good` / `fair` / `poor`, `unknown` nas janelas sem sequência de piso) e colunas novas `traffic_flow_pred`,
-`_conf` e `_modelo`: cada janela fica com o cluster da janela de tráfego de 60 s da mesma sessão que mais se sobrepõe no tempo.
-O `_conf` é a pertença ao cluster (o K-means não dá probabilidades; ver o `prever.py`). A API ignora colunas que não
-conhece: para mostrar o tráfego tem de ganhar as colunas `traffic_flow_pred` / `_conf` / `_modelo` no modelo `Janela`.
+(`good` / `poor`, e `fair` com K = 3; `unknown` nas janelas sem sequência de piso, o que inclui quase todas as do
+veh02) e colunas novas `traffic_flow_pred`, `_conf` e `_modelo`: cada janela fica com a classe da janela de tráfego de
+60 s da mesma sessão que mais se sobrepõe no tempo (os clusters com o mesmo nome, `urbano fluido` e `urbano fluido 2`,
+são uma só classe).
+
+O `_conf` é a pertença calibrada do `confianca.py`: `exp(-d² / T)` aos centróides, com a temperatura `T` calibrada no
+`05_clusters` para que conf = 0.7 queira dizer "em ~70 % das perturbações a que o encoder é indiferente, a janela fica
+na mesma classe". A API mostra `unknown` abaixo de `CONF_MIN = 0.5` (`api/app/core/config.py`; pode ser mudado pela
+variável de ambiente `CONF_MIN`). A API ignora colunas que não conhece: para mostrar o tráfego tem de ganhar as colunas
+`traffic_flow_pred` / `_conf` / `_modelo` no modelo `Janela`.
 
 O `03_limpeza` em modo prever nunca recalcula o split nem as estatísticas: os dados novos chegam ao encoder na escala
 com que ele foi treinado. As sequências e o `normalizacao.json` do treino (`datasets/processados/`) não são tocados.
@@ -94,7 +104,8 @@ os ajustes estão só na exportação dos pontos e no `03_limpeza` desta pasta.
 | Labels por regras (`road_condition` por percentis, `traffic_flow` por rácio, `roughness_index`) | relativas e inconsistentes entre sessões (ver acima) | **ignoradas como alvo e como entrada**; ficam nos metadados como `regra_*`, só para comparar |
 | Janelas pelo regime de velocidade (100 / 300 / 850 m) para tudo | uma janela urbana tem ~9 pontos (~10 s): pouco para ver pára-arranca, e o corte depende da própria velocidade | **tráfego: ignorada**, janelas de tempo de 60 s com passo de 30 s (o professor sugere 30 s a 2 min). **Piso: mantida** por agora (cada janela está numa só estrada, o que permite comparar a mesma estrada entre sessões) |
 | Medianas por janela como features | perdem a variação dentro da janela | **ignoradas**: sequências ponto a ponto |
-| Gravidade e orientação da caixa no acelerómetro (as regras usavam o módulo bruto) | o módulo bruto mistura gravidade, montagem e vibração | **ajustada**: tira-se a mediana de cada eixo por sessão e escala-se pelo IQR de cada veículo **e banda de velocidade de 20 km/h** (só sessões de treino) |
+| Gravidade e orientação da caixa no acelerómetro (as regras usavam o módulo bruto) | o módulo bruto mistura gravidade, montagem, manobras e vibração | **ajustada**: tira-se a mediana de cada eixo por sessão, a parte explicada pelas manobras (regressão de cada eixo na aceleração longitudinal e lateral, por sessão), escala-se pelo IQR de cada veículo **e banda de velocidade de 20 km/h** (só sessões de treino) e centra-se cada eixo em cada janela (inclinação, curvas longas) |
+| Derivadas do acelerómetro com passos até 5 s (`DT_MAX_S`) | o veh02 regista a cada 2-8 s: no 2.º treino completo todas as janelas dele eram `mau` | **ajustada**: o piso só usa pontos a ≤ 2 s do anterior (`PISO_DT_MAX_S`); quase todas as janelas do veh02 ficam sem piso (`unknown`) |
 | Velocidade como canal do piso (primeira versão deste plano) | no primeiro teste o modelo agrupou por velocidade (`bom` a 84 km/h, `mau` a 38 km/h) | **ignorada**: a velocidade saiu dos canais do piso; a escala por banda de velocidade (linha acima) tira-lhe o efeito na vibração. É a mesma ideia das bandas das regras antigas, mas sem percentis |
 | `ROUGH_MIN_KMH = 20` (vibração só acima de 20 km/h) | continua a fazer sentido: devagar a vibração quase não depende do piso | **mantida**: pontos do piso abaixo de 20 km/h não entram |
 | Limite de velocidade só nos pontos em movimento com estrada OSM | os pontos parados não têm estrada | **ajustada**: quando parado fica o limite da última estrada da sessão; sem limite, `lim_ok = 0` |
@@ -130,9 +141,15 @@ Cada alvo usa **sinais diferentes** (indicação do professor: o tráfego não p
 em movimento acima de 20 km/h (os do centro da janela; as janelas com menos ficam de fora: ~14 700 sequências em
 vez de 18 380). O comprimento
 é fixo porque, com 5 a 32 pontos, o primeiro treino completo agrupou pelo comprimento (ver "Primeiro treino completo").
-Canais: aceleração dinâmica X/Y/Z e módulo, jerk (escalados por veículo e banda de velocidade); aceleração
-longitudinal e taxa de viragem como **contexto** (explicam a parte da aceleração que vem de travar e curvar).
-A velocidade **não** entra (fica nos metadados para verificar).
+Só pontos com **amostragem regular** (≤ `PISO_DT_MAX_S` = 2 s do anterior). Canais: aceleração dinâmica X/Y/Z e
+módulo. O acelerómetro vem sem gravidade, **sem a parte das manobras** (por sessão, cada eixo menos a sua regressão
+na aceleração longitudinal e lateral; as manobras explicam 14-26 % da variância do eixo Y), escalado por veículo e
+banda de velocidade e **centrado em cada janela**. A aceleração longitudinal, a taxa de viragem, o jerk e a
+velocidade **não** entram (ficam nos metadados para verificar: `viragem_std_dps`, `acc_lat_std_ms2`,
+`acc_long_std_ms2`, `jerk_medio`, `speed_median_kmh`). Até ao 2.º treino completo a aceleração e a viragem entravam
+como "contexto" e o jerk como canal, mas o encoder usava-os para agrupar pelas curvas: o jerk tem correlação ~0.5
+com a viragem, antes e depois de tirar as manobras (o módulo ~0.08), e a ~1 Hz a variação entre duas amostras
+seguidas não diz mais da vibração do que o módulo (ver "Segundo treino completo").
 
 **Tráfego (`traffic_flow`)**: cada sessão numa grelha de 1 s com as paragens; buracos até 10 s interpolados, maiores
 com máscara 0; janelas de 60 s a cada 30 s com pelo menos 70 % de dados. Canais (cruzamento sugerido pelo professor):
@@ -184,20 +201,31 @@ Escolhido o **TS2Vec** (contrastivo; também sugerido pela professora para o tr�
 - **Treino intensivo (GPU)**: vetor de 320 (como no artigo), 128 de dimensão oculta, 8 blocos dilatados, batches de
   256 (mais negativos no contraste), AdamW com learning rate de 1e-3 a 1e-5 (cosine annealing), até 300 épocas com
   early stopping (paciência 30) na perda contrastiva das sessões de validação.
-- **K-means** sobre os vetores normalizados, treinado nas sessões de treino, com 100 reinícios. `K_FINAL`: piso 3;
-  **tráfego 6**: com 4 (os cenários da professora) o pára-arranca ficava misturado no lento, e a silhouette desce
-  sempre com K (a escolha automática, `"auto"`, ficava sempre no mínimo). Com 6 há espaço para ele se separar; os
-  clusters a mais ficam numerados (`urbano fluido 2`) e juntam-se na interpretação. O `05_clusters` mostra inércia e
-  silhouette de K = 2 a 10.
+- **K-means** sobre os vetores normalizados, treinado nas sessões de treino, com 100 reinícios. `K_FINAL`: **piso 2**
+  (com 3, no 2.º treino completo, `bom` e `razoável` tinham a mesma vibração); **tráfego 10**: com 4 (os cenários da
+  professora) o pára-arranca ficava misturado no lento, e com 6-8 as janelas paradas (~1 %) não chegavam para o
+  K-means lhes dar um centróide e juntavam-se ao cruzeiro estável; com 10 aparece um cluster de janelas paradas
+  (92 % nos embeddings do 2.º treino completo). Os clusters a mais ficam numerados (`urbano fluido 2`) e são a mesma
+  classe na API. O `05_clusters` mostra inércia e silhouette de K = 2 a 10.
 - **Porque não HDBSCAN** (a professora sugere K-means ou HDBSCAN): com vetores de 320 dimensões e sem reduzir a
   dimensão, as distâncias ficam todas parecidas e muitas janelas saem como ruído.
-- Nomes provisórios: piso por vibração média (`bom` / `razoável` / `mau`); tráfego pelos critérios da tabela
-  abaixo, aplicados à média de cada cluster (`NOMES_TRAFEGO` no `05_clusters`).
+- Nomes provisórios: piso por vibração média (`bom` / `mau`); tráfego pelos critérios da tabela abaixo, aplicados à
+  **mediana** da velocidade e à **fração de janelas com paragens** de cada cluster (`NOMES_TRAFEGO` no `05_clusters`).
+  Até ao 2.º treino completo usavam-se as médias, e um cluster com ~10 % de janelas paradas e ~77 % de cruzeiro a
+  ~86 km/h tinha `frac_parado` médio 0.16 e saía `pára-arranca`.
+- **Confiança** (`confianca.py`): pertença `exp(-d² / T)` aos centróides, somada nos clusters com o mesmo nome, com a
+  temperatura `T` calibrada nas sessões de validação. Cada janela é codificada 10 vezes com as perturbações a que o
+  encoder foi treinado para ser indiferente (máscara de instantes e dropout; no tráfego também OBD apagado e
+  reamostragem do GPS) e `T` é a que torna a pertença mais parecida com a fração de vezes em que a janela fica na
+  mesma classe. Antes era 1 / d² (fuzzy c-means com m = 2), que com 320 dimensões fica quase igual em todos os
+  clusters (mediana 0.37, máximo 0.45: tudo `unknown` na API). Nos modelos do 2.º treino completo a versão calibrada
+  acerta por faixa (ex.: conf 0.55 → concordância 0.60, 0.86 → 0.84) e dá conf ≥ 0.5 a 98 % (piso) e 100 %
+  (tráfego) das janelas de validação. Mede a distância à fronteira, não a separação dos clusters (a silhouette).
 
-| Nome | Critério | Assinatura esperada (professora) |
+| Nome | Critério (no cluster) | Assinatura esperada (professora) |
 |---|---|---|
-| Pára-arranca | ≥ 15 % do tempo parado ou ≥ 1 paragem por janela | velocidade média muito baixa, muitos arranques/travagens, paragens curtas, RPM baixas |
-| Lento / congestionado | < 30 km/h | velocidade baixa mas contínua (~15–30 km/h), poucas paragens, rácio baixo |
+| Pára-arranca | ≥ 50 % das janelas com ≥ 15 % do tempo parado | velocidade média muito baixa, muitos arranques/travagens, paragens curtas, RPM baixas |
+| Lento / congestionado | velocidade mediana < 30 km/h | velocidade baixa mas contínua (~15–30 km/h), poucas paragens, rácio baixo |
 | Urbano fluido | 30–60 km/h | paragens ocasionais (semáforos, rotundas) |
 | Estrada fluida | 60–80 km/h | (não está na lista da professora: estradas nacionais) |
 | Via rápida livre | ≥ 80 km/h | velocidade alta e estável, pouca variância de aceleração, rácio perto de 1 |
@@ -245,6 +273,49 @@ O que correu mal (análise dos `clusters_<alvo>.parquet`), e o que mudou:
 - **Clusters fracos**: silhouette 0.04-0.05 e pertença ao cluster mais próximo com mediana 0.38 (piso) e 0.53
   (tráfego): com o `CONF_MIN = 0.6` da API, quase tudo apareceria como `unknown`.
 
+**Segundo treino completo (servidor, GPU L40S, 2026-11-17; piso K = 3 com 8 pontos fixos, tráfego K = 6 com
+`Reamostragem`; early stopping às ~290 / ~260 épocas):**
+
+| | Piso | Tráfego |
+|---|---|---|
+| Consistência entre sessões | 0.733 (regras 0.72, acaso 0.547, **só velocidade 0.88**) | — |
+| NMI com o veículo | 0.047 | **0.097** (era 0.23) |
+| NMI com a banda de velocidade / classe OSM | 0.048 / 0.042 | — |
+| NMI com "tem OBD" | — | 0.046 |
+| Estabilidade (ARI) | **0.99** | 0.91 |
+| Silhouette | 0.033 | 0.039 |
+
+O comprimento fixo e a `Reamostragem` resolveram o que deviam (o piso já não agrupa pelo comprimento, o tráfego quase
+não separa o veh02). O que ainda correu mal, e o que mudou (análise dos `clusters_<alvo>.parquet`):
+
+- **Piso: `bom` e `razoável` eram o mesmo**: vibração −0.30 / −0.24, 79 / 77 km/h, os mesmos veículos; só diferiam
+  na média do eixo X (−0.35 / +0.47), provavelmente a inclinação da estrada. Juntando os dois, a consistência
+  (0.833) continuava abaixo da velocidade sozinha com as mesmas proporções (0.928; acaso 0.695). **Mudou**: cada eixo
+  centrado em cada janela e K = 2.
+- **Piso: o `mau` seguia as curvas** quase tanto como a vibração. Entre 40 e 100 km/h (sem o veh02), a fração de
+  `mau` subia de 12 % a 76 % com o desvio-padrão da viragem e de 9 % a 79 % com o da aceleração lateral; as rampas
+  (`*_link`) eram 71 % `mau`, as outras estradas 30 %. A viragem e a aceleração longitudinal eram canais de
+  "contexto", e o encoder usava-as para agrupar; o `mau` tinha também 4x o desvio do jerk (correlação ~0.5 com a
+  viragem). **Mudou**: viragem, aceleração e jerk saem dos canais; o acelerómetro perde a parte explicada pelas
+  manobras (regressão por sessão); o `05_clusters` mede o NMI com a viragem.
+- **Piso: todas as janelas do veh02 eram `mau`**. O veh02 regista a cada ~3.7 s (23 % dos passos de 1 s, contra 91 %
+  e 99 % nos outros) e o jerk e as derivadas vinham de passos de 3-5 s. O NMI com o veículo (0.047) não o via, porque
+  o veh02 é ~4 % das janelas. **Mudou**: o piso só usa pontos a ≤ 2 s do anterior (quase todas as janelas do veh02
+  ficam `unknown`) e o `05_clusters` mede `desvio_veiculo`.
+- **Tráfego: o "pára-arranca" era cruzeiro**: mediana 86 km/h, 77 % das janelas sem nenhum tempo parado. Juntava as
+  156 janelas quase só paradas com o cruzeiro estável (desvio da velocidade 1.3 km/h, contra 5.0 nas outras janelas
+  rápidas); o nome vinha da média de `frac_parado` (0.16). Das 812 janelas de pára-arranca (15-85 % parado, ≥ 1
+  paragem), 45 % caíam no `lento`, 30 % no `urbano fluido 2` e 19 % nele. Não é o padding das convoluções nem uma
+  direção comum dos vetores (centrar os vetores não muda nada): as janelas paradas são ~1 % e o K-means não lhes dá
+  centróide. **Mudou**: nomes pela mediana e pela fração de janelas com paragens, e K = 10 (nos mesmos embeddings
+  aparece um cluster 92 % de janelas paradas, sem cruzeiro). O pára-arranca parcial continua no lento: o
+  `05_clusters` mede a precisão e o recall do `pára-arranca`.
+- **Tráfego: ainda algum efeito do veículo**: a 60-80 km/h o veh02 está 66 % no `urbano fluido 2`, o veh01 27 %.
+- **Confiança inútil**: mediana 0.37 e máximo 0.45 nos dois alvos (1 / d² com K clusters em 320 dimensões), 0 % das
+  janelas acima do `CONF_MIN = 0.6`. **Mudou**: confiança calibrada (ver o passo 3) e `CONF_MIN = 0.5` na API.
+- A perda de validação muito abaixo da de treino (piso 0.02 contra 1.16) é normal: a validação corre em modo de
+  avaliação, sem a máscara de instantes nem os aumentos, e duas vistas quase iguais são fáceis de juntar.
+
 ### 4. Avaliação (sem labels): feita no `05_clusters`
 
 - **Piso: consistência entre sessões** (métrica principal): para cada `osm_way` percorrida em ≥ 2 sessões, a fração
@@ -252,10 +323,16 @@ O que correu mal (análise dos `clusters_<alvo>.parquet`), e o que mudou:
   (clusters baralhados) e com uma classificação **só pela velocidade** (quantis com as mesmas proporções). A mesma
   estrada é percorrida a velocidades parecidas, por isso a velocidade sozinha já é consistente: os clusters do piso só
   mostram algo para além dela se a baterem.
-- **Independência do veículo**: NMI entre cluster e veículo (nos dois alvos) e, no tráfego, entre cluster e "tem OBD".
-- **Piso não é velocidade nem tipo de via**: NMI entre cluster e banda de velocidade e entre cluster e classe OSM.
+- **Independência do veículo**: NMI entre cluster e veículo (nos dois alvos) e, no tráfego, entre cluster e "tem OBD";
+  `desvio_veiculo`, a maior diferença entre a fração de uma classe num veículo e em todas as janelas (o NMI não vê
+  um veículo pequeno todo numa classe).
+- **Piso não é velocidade, tipo de via nem curvas**: NMI entre cluster e banda de velocidade, classe OSM e quintil
+  da viragem (desvio-padrão da taxa de viragem na janela).
+- **Tráfego**: precisão e recall do `pára-arranca` em relação às janelas com ≥ 15 % do tempo parado.
 - **Estabilidade**: ARI médio entre K-means com 5 seeds diferentes.
 - Silhouette e inércia para K = 2 a 10.
+- **Confiança**: temperatura, erro da calibração, confiança mediana e fração de janelas com conf ≥ `CONF_MIN`, e a
+  tabela de fiabilidade (por faixa de confiança, a concordância medida) no `05_clusters`.
 - Sanidade: no piso, superfície OSM por cluster; no tráfego, perfil de cada cluster, classe OSM da estrada, hora do
   dia e mapa.
 - Por fazer: um pequeno conjunto rotulado à mão para validar no fim.
@@ -279,13 +356,17 @@ engana (K = 1 dá consistência 1). Se a equipa quiser, depois de ver os resulta
 
 - O acelerómetro a ~1 Hz pode não ter informação suficiente sobre o piso; se nenhum modelo passar a
   consistência entre sessões, o limite são os dados, não o modelo.
-- **O piso pode misturar-se com a velocidade ou com o tipo de via** (aconteceu no primeiro teste e, pelo comprimento
-  das sequências, no primeiro treino completo): escala por banda de velocidade, velocidade fora dos canais e
-  comprimento fixo. Confirmar com a consistência só pela velocidade e com o NMI com a banda de velocidade e com a
-  classe OSM (`avaliacao.csv`).
+- **O piso pode misturar-se com a velocidade, o tipo de via ou a condução** (aconteceu no primeiro teste, no primeiro
+  treino completo pelo comprimento das sequências e no segundo pelas curvas e pela inclinação): escala por banda de
+  velocidade, velocidade e manobras fora dos canais, comprimento fixo, acelerómetro sem manobras e centrado por janela.
+  Confirmar com a consistência só pela velocidade e com o NMI com a banda de velocidade, a classe OSM e a viragem
+  (`avaliacao.csv`).
+- **O veh02 quase não tem piso**: regista a cada 2-8 s e o piso só usa amostragem regular. Se a box dele passar a
+  registar a 1 s, volta a entrar sozinho.
 - Poucos veículos e muito desequilibrados: a normalização por veículo é obrigatória.
 - **OBD só em 2 dos 3 veículos**: mitigado com o dropout dos canais OBD por vista (ver passo 3); verificar sempre o NMI
   com "tem OBD". Se subir: treinar só com os canais GPS + rácio e usar o OBD apenas para interpretar os clusters.
 - Sem posição do acelerador: a distinção ralenti / subida fica só com RPM e carga do motor.
-- O pára-arranca é raro (~5–8 % das janelas): se com K = 6 continuar misturado, subir K em `K_FINAL` e correr só
-  `python run_pipeline.py --desde clusters` (não volta a treinar).
+- O pára-arranca é raro (~5–8 % das janelas): com K = 10 as janelas paradas ficam isoladas, mas o pára-arranca
+  parcial (15-85 % parado) continua no lento. Se a precisão ou o recall do `pára-arranca` (`avaliacao.csv`) forem
+  baixos, subir K em `K_FINAL` e correr só `python run_pipeline.py --desde clusters` (não volta a treinar).

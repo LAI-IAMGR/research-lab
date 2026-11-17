@@ -13,23 +13,24 @@ dos clusters (kmeans_<alvo>.joblib) e as estatísticas do 03_limpeza com que o e
 
 A base é o previsoes.csv do supervisionado: todas as janelas do janelas_dataset.csv, com os dados, as labels, o
 trajeto e as previsões de road_group e surface_type, que esta abordagem não tem. A saída é essa tabela, com:
-    road_condition_pred, _conf, _modelo    substituídos pelo cluster do piso (bom / razoável / mau -> good / fair / poor);
-                                           "unknown" com conf 0 nas janelas sem sequência de piso (menos de
-                                           PISO_N_PONTOS pontos acima de 20 km/h, no 03_limpeza)
+    road_condition_pred, _conf, _modelo    substituídos pelo cluster do piso (bom / mau -> good / poor; com K = 3 também
+                                           razoável -> fair); "unknown" com conf 0 nas janelas sem sequência de piso
+                                           (menos de PISO_N_PONTOS pontos acima de 20 km/h com amostragem regular, no
+                                           03_limpeza: inclui quase todas as do veh02, que regista a cada 2-8 s)
     traffic_flow_pred, _conf, _modelo      novos: o cluster da janela de tráfego (60 s) da mesma sessão que mais se
                                            sobrepõe no tempo; vazios quando nenhuma se sobrepõe
     road_condition_cluster, traffic_flow_cluster    o número do cluster no K-means (para análise)
     model_version, processed_utc           a versão do supervisionado + a destes modelos, e a hora desta execução
 
-conf: o K-means não dá probabilidades. Usa-se a pertença "suave" a cada cluster (1 / d² ao centróide, normalizada
-para somar 1 nos K clusters, como no fuzzy c-means com m = 2), somada nos clusters com o mesmo nome (`urbano fluido`
-e `urbano fluido 2` são a mesma classe). É baixa perto da fronteira entre clusters.
+conf: o K-means não dá probabilidades. Usa-se a pertença calibrada do confianca.py: exp(-d² / T) a cada centróide,
+somada nos clusters com o mesmo nome (`urbano fluido` e `urbano fluido 2` são a mesma classe), com a temperatura T
+calibrada no 05_clusters (guardada no kmeans_<alvo>.joblib). conf = 0.7 quer dizer que, nas sessões de validação, as
+janelas com essa confiança ficaram na mesma classe em ~70 % das perturbações a que o encoder é indiferente.
 """
 
 import argparse
 import hashlib
 import json
-import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -37,6 +38,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from confianca import pertenca
 from ts2vec import TS2Vec
 
 RAIZ = Path(__file__).resolve().parent
@@ -49,17 +51,12 @@ SAIDA = RAIZ / "../shared/datasets/previsoes/previsoes_nao_supervisionado.csv"
 ## NOMES DO PISO NO 05_clusters -> CLASSES DA API (RoadCondition)
 PISO_API = {"bom": "good", "razoável": "fair", "mau": "poor"}
 SEM_PISO = "unknown"
-CONF_MIN = 0.6          # o front end mostra "unknown" abaixo disto (R5); aqui só para o resumo
+CONF_MIN = 0.5          # o front end mostra "unknown" abaixo disto (R5, CONF_MIN da API); aqui só para o resumo
 MODELO = "TS2Vec + K-means (K = {k})"
 
 
 def sha256(caminho):
     return hashlib.sha256(caminho.read_bytes()).hexdigest()
-
-
-def nome_base(nome):
-    """'urbano fluido 2' -> 'urbano fluido': os clusters a mais com o mesmo nome são a mesma classe."""
-    return re.sub(r" \d+$", "", nome)
 
 
 def epoca_s(datas):
@@ -76,6 +73,8 @@ def clusters(alvo):
     km = joblib.load(km_path)
     if km["encoder_sha256"] != sha256(enc_path):
         raise SystemExit(f"{km_path.name} não é do {enc_path.name} atual: python run_pipeline.py --desde clusters")
+    if "temperatura" not in km:
+        raise SystemExit(f"{km_path.name} não tem a confiança calibrada: python run_pipeline.py --desde clusters")
     encoder, info = TS2Vec.load(enc_path)
 
     caminho = PREVER_DIR / f"{alvo}.npz"
@@ -90,18 +89,11 @@ def clusters(alvo):
     emb = encoder.encode(z["X"], z["mask"])
     emb = emb / np.maximum(np.linalg.norm(emb, axis=1, keepdims=True), 1e-9)
     d2 = km["kmeans"].transform(emb) ** 2
-    pertenca = 1 / np.maximum(d2, 1e-12)
-    pertenca /= pertenca.sum(1, keepdims=True)
 
     nomes = pd.Series(km["nomes"]).sort_index()            # cluster -> nome, pela ordem dos centróides
     assert list(nomes.index) == list(range(d2.shape[1])), f"{km_path.name}: nomes e centróides não batem certo"
-    bases = nomes.map(nome_base).to_numpy()
-    unicos = list(dict.fromkeys(bases))
-    soma = np.stack([pertenca[:, bases == b].sum(1) for b in unicos], axis=1)
-
+    pred, conf = pertenca(d2, km["temperatura"], nomes.to_numpy())
     cluster = d2.argmin(1)
-    pred = bases[cluster]
-    conf = soma[np.arange(len(cluster)), [unicos.index(b) for b in pred]]
     return meta.assign(cluster=cluster, classe=nomes.to_numpy()[cluster], pred=pred, conf=conf.round(4)), len(nomes)
 
 

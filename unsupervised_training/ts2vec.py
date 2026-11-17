@@ -316,6 +316,29 @@ class TS2Vec:
             saida.append(torch.nan_to_num(z, neginf=0.0).cpu().numpy())
         return np.concatenate(saida)
 
+    @torch.no_grad()
+    def encode_perturbado(self, X, M, aumento=None, batch_size=512, seed=0):
+        """Como o encode, mas com as perturbações a que o encoder foi treinado para ser indiferente: a máscara
+        aleatória de instantes e o dropout (net em modo treino), os canais de canais_dropout apagados ao acaso e, se
+        dado, o aumento (ex.: Reamostragem). Sem recortes. O 05_clusters usa-o para calibrar a confiança: uma janela
+        que muda de classe com isto está perto da fronteira entre clusters."""
+        torch.manual_seed(seed)
+        self.net.train(True)
+        saida = []
+        try:
+            for i in range(0, len(X), batch_size):
+                x = torch.as_tensor(X[i:i + batch_size], device=self.device)
+                m = torch.as_tensor(M[i:i + batch_size], device=self.device)
+                if aumento is not None:
+                    x = aumento(x, m)
+                if self.canais_dropout:
+                    x = self._apaga_canais(x)
+                z = self.net(x, m).masked_fill(~m.unsqueeze(-1), -np.inf).max(dim=1).values
+                saida.append(torch.nan_to_num(z, neginf=0.0).cpu().numpy())
+        finally:
+            self.net.eval()
+        return np.concatenate(saida)
+
     def save(self, caminho, **extra):
         torch.save({"config": self.config, "canais_dropout": self.canais_dropout, "historico": self.historico,
                     "state_dict": {k: v.cpu() for k, v in self.net.state_dict().items()}, **extra}, caminho)
@@ -326,4 +349,5 @@ class TS2Vec:
         modelo = cls(**d["config"], device=device)
         modelo.net.load_state_dict(d["state_dict"])
         modelo.historico = d["historico"]
+        modelo.canais_dropout = list(d.get("canais_dropout", []))     # para o encode_perturbado
         return modelo, d
