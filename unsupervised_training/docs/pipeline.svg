@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" width="1200" height="1600" role="img" aria-labelledby="title desc">
+  <title id="title">Pipeline não supervisionado IAMGR</title>
+  <desc id="desc">Do export de sessões do servidor às previsões de estado do piso e do tráfego para a API: ingestion, sessões, features de cada alvo, estradas com dados suficientes, dois modelos (TS2Vec e GRU autoencoder), K-means, benchmark, road profile e padrão de tráfego, saída.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748B"/>
+    </marker>
+    <style>
+      .bg { fill: #FAFAF7; }
+      .card { fill: #FFFFFF; stroke: #D8DEE4; stroke-width: 1.2; }
+      .shared { fill: #F1F5F9; stroke: #CBD5E1; stroke-width: 1.2; }
+      .road { fill: #FFFBEB; stroke: #F59E0B; stroke-width: 1.4; }
+      .traffic { fill: #F0FDFA; stroke: #14B8A6; stroke-width: 1.4; }
+      .model { fill: #EEF2FF; stroke: #6366F1; stroke-width: 1.4; }
+      .bench { fill: #FDF2F8; stroke: #DB2777; stroke-width: 1.4; }
+      .out { fill: #1E293B; }
+      .eval { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1.2; stroke-dasharray: 5 4; }
+      .flow { stroke: #64748B; stroke-width: 1.6; fill: none; }
+      text { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; fill: #1F2328; }
+      .h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+      .lead { font-size: 13.5px; fill: #57606A; }
+      .step { font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px; fill: #64748B; }
+      .title { font-size: 15px; font-weight: 650; }
+      .body { font-size: 12.3px; fill: #374151; }
+      .muted { font-size: 11.5px; fill: #6B7280; }
+      .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; font-size: 11.3px; fill: #475569; }
+      .lane-road { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; fill: #B45309; }
+      .lane-traffic { font-size: 12px; font-weight: 700; letter-spacing: 1.6px; fill: #0F766E; }
+      .chip-road { fill: #FEF3C7; stroke: #F59E0B; stroke-width: 1; }
+      .chip-traffic { fill: #CCFBF1; stroke: #14B8A6; stroke-width: 1; }
+      .chip-class { fill: #FFFFFF; stroke: #94A3B8; stroke-width: 1; }
+      .chip { font-size: 11.5px; font-weight: 600; fill: #1F2328; }
+      .out-title { font-size: 15px; font-weight: 650; fill: #F8FAFC; }
+      .out-body { font-size: 12.3px; fill: #CBD5E1; }
+      .out-mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace; font-size: 11.5px; fill: #93C5FD; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1200" height="1600"/>
+
+  <!-- header -->
+  <text class="h1" x="60" y="52">Pipeline não supervisionado · estado do piso e tráfego</text>
+  <text class="lead" x="60" y="76">Sem labels: dois modelos aprendem como são as janelas, o K-means agrupa-as e a estrada recebe a classe. <tspan class="mono">python pipeline.py run</tspan></text>
+
+  <!-- row 1 -->
+  <text class="step" x="60" y="118">ENTRADA</text>
+  <rect class="card" x="60" y="128" width="330" height="112" rx="10"/>
+  <text class="title" x="78" y="156">Export de sessões do servidor</text>
+  <text class="mono" x="78" y="178">shared/datasets/raw/all_sessions_*.csv</text>
+  <text class="body" x="78" y="200">Adicionado à mão, fora do git. 10 veículos,</text>
+  <text class="body" x="78" y="218">~1 registo/s: GPS, acelerómetro, OBD.</text>
+
+  <text class="step" x="435" y="118">1 · INGESTION</text>
+  <rect class="shared" x="435" y="128" width="330" height="112" rx="10"/>
+  <text class="title" x="453" y="156">Ler e limpar</text>
+  <text class="body" x="453" y="180">Só as colunas precisas: device_name (nomes</text>
+  <text class="body" x="453" y="198">dos condutores) nunca é lido. Sem IMEIs</text>
+  <text class="body" x="453" y="216">inválidos nem registos repetidos.</text>
+
+  <text class="step" x="810" y="118">2 · SESSIONS</text>
+  <rect class="shared" x="810" y="128" width="330" height="112" rx="10"/>
+  <text class="title" x="828" y="156">Viagens, estradas, janelas</text>
+  <text class="body" x="828" y="178">Viagem = sessão trip do servidor, tal como vem.</text>
+  <text class="body" x="828" y="196">Map matching OSM → segmentos de 200 m.</text>
+  <text class="body" x="828" y="214">Janelas de 100 / 300 / 850 m (as linhas da API).</text>
+  <text class="muted" x="828" y="232">Labels das regras só para comparar.</text>
+
+  <path class="flow" d="M390 184 H431" marker-end="url(#arrow)"/>
+  <path class="flow" d="M765 184 H806" marker-end="url(#arrow)"/>
+  <path class="flow" d="M975 240 V262 H600 V276" marker-end="url(#arrow)"/>
+
+  <!-- row 3: features -->
+  <text class="step" x="60" y="296">3 · CLEAN — AS FEATURES DE QUE OS CLUSTERS SÃO FEITOS</text>
+  <text class="lane-road" x="60" y="322">ESTADO DO PISO · road_condition</text>
+  <text class="lane-traffic" x="620" y="322">TRÁFEGO · traffic_flow</text>
+
+  <rect class="road" x="60" y="332" width="520" height="250" rx="10"/>
+  <text class="title" x="78" y="360">Uma sequência por janela: 8 pontos × 4 canais</text>
+  <text class="body" x="78" y="381">Os 8 pontos centrais acima de 20 km/h, com ≤ 2 s entre eles.</text>
+  <rect class="chip-road" x="78" y="394" width="58" height="26" rx="13"/><text class="chip" x="107" y="411" text-anchor="middle">acc X</text>
+  <rect class="chip-road" x="144" y="394" width="58" height="26" rx="13"/><text class="chip" x="173" y="411" text-anchor="middle">acc Y</text>
+  <rect class="chip-road" x="210" y="394" width="58" height="26" rx="13"/><text class="chip" x="239" y="411" text-anchor="middle">acc Z</text>
+  <rect class="chip-road" x="276" y="394" width="84" height="26" rx="13"/><text class="chip" x="318" y="411" text-anchor="middle">|acc| (norm.)</text>
+  <text class="body" x="78" y="444">Cada eixo fica só com a vibração da estrada:</text>
+  <text class="body" x="92" y="464">− mediana da sessão (gravidade, montagem da caixa)</text>
+  <text class="body" x="92" y="482">− regressão na aceleração longitudinal + lateral (manobras)</text>
+  <text class="body" x="92" y="500">÷ IQR por veículo × banda de 20 km/h (carros e velocidades)</text>
+  <text class="body" x="92" y="518">− média da janela (inclinação, curvas longas)</text>
+  <text class="muted" x="78" y="546">Não são entradas (ficam para verificar que os clusters não os</text>
+  <text class="muted" x="78" y="564">seguem): velocidade, viragem, aceleração longitudinal, jerk.</text>
+
+  <rect class="traffic" x="620" y="332" width="520" height="250" rx="10"/>
+  <text class="title" x="638" y="360">Janelas de 60 s a cada 30 s: 60 passos × 9 canais</text>
+  <text class="body" x="638" y="381">Grelha de 1 s com as paragens; buracos ≤ 10 s interpolados.</text>
+  <rect class="chip-traffic" x="638" y="394" width="84" height="26" rx="13"/><text class="chip" x="680" y="411" text-anchor="middle">velocidade</text>
+  <rect class="chip-traffic" x="730" y="394" width="118" height="26" rx="13"/><text class="chip" x="789" y="411" text-anchor="middle">vel. / limite</text>
+  <rect class="chip-traffic" x="856" y="394" width="74" height="26" rx="13"/><text class="chip" x="893" y="411" text-anchor="middle">há limite</text>
+  <rect class="chip-traffic" x="938" y="394" width="96" height="26" rx="13"/><text class="chip" x="986" y="411" text-anchor="middle">aceleração</text>
+  <rect class="chip-traffic" x="1042" y="394" width="70" height="26" rx="13"/><text class="chip" x="1077" y="411" text-anchor="middle">parado</text>
+  <rect class="chip-traffic" x="638" y="428" width="52" height="26" rx="13"/><text class="chip" x="664" y="445" text-anchor="middle">RPM</text>
+  <rect class="chip-traffic" x="698" y="428" width="122" height="26" rx="13"/><text class="chip" x="759" y="445" text-anchor="middle">carga do motor</text>
+  <rect class="chip-traffic" x="828" y="428" width="106" height="26" rx="13"/><text class="chip" x="881" y="445" text-anchor="middle">velocidade OBD</text>
+  <rect class="chip-traffic" x="942" y="428" width="74" height="26" rx="13"/><text class="chip" x="979" y="445" text-anchor="middle">há OBD</text>
+  <text class="body" x="638" y="480">vel. / limite: 40 km/h é normal na cidade e fila na autoestrada.</text>
+  <text class="body" x="638" y="500">O OBD distingue ralenti num semáforo de esforço numa subida.</text>
+  <text class="body" x="638" y="520">Velocidade e OBD normalizados com estatísticas do treino.</text>
+  <text class="muted" x="638" y="546">O acelerómetro nunca entra: é o sinal do piso.</text>
+  <text class="muted" x="638" y="564">Um resumo legível por janela (velocidade, paragens) só dá nomes.</text>
+
+  <!-- row 4: roads -->
+  <path class="flow" d="M540 582 V612" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1100 582 V612" marker-end="url(#arrow)"/>
+  <text class="step" x="60" y="608">4 · ROADS</text>
+  <rect class="shared" x="60" y="616" width="1080" height="84" rx="10"/>
+  <text class="title" x="78" y="642">Só estradas com dados suficientes, com oversampling</text>
+  <text class="body" x="78" y="664">Treino e classificação só em segmentos percorridos em ≥ 3 sessões. 20 % deles ficam held-out: nenhum modelo treina</text>
+  <text class="body" x="78" y="683">neles, são as estradas de teste do benchmark. Os segmentos menos percorridos são sorteados mais vezes:</text>
+  <text class="mono" x="700" y="683">peso = n_janelas(segmento)^−0.5</text>
+
+  <!-- row 5: two models -->
+  <path class="flow" d="M540 700 V730" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1100 700 V730" marker-end="url(#arrow)"/>
+  <text class="step" x="60" y="726">5 · TRAIN — DOIS MODELOS, CADA UM TREINADO PARA OS DOIS ALVOS</text>
+  <rect class="model" x="60" y="734" width="520" height="170" rx="10"/>
+  <text class="title" x="78" y="762">TS2Vec · contrastive learning</text>
+  <text class="mono" x="78" y="784">linear 128 → 8 blocos conv. dilatados → 320 → máx.</text>
+  <text class="body" x="78" y="808">Dois recortes da mesma janela têm de dar o mesmo vetor; outras</text>
+  <text class="body" x="78" y="826">janelas e outros instantes, vetores diferentes.</text>
+  <text class="body" x="78" y="850">Piso: o mesmo segmento noutro dia também é par positivo</text>
+  <text class="body" x="78" y="868">(road pairs): o que se mantém entre dias é a estrada.</text>
+  <text class="muted" x="78" y="892">Tráfego: OBD apagado e GPS reamostrado em cada vista.</text>
+
+  <rect class="model" x="620" y="734" width="520" height="170" rx="10"/>
+  <text class="title" x="638" y="762">GRU autoencoder · reconstrução</text>
+  <text class="mono" x="638" y="784">GRU bidirecional 2×128 → 320 → GRU decoder → janela</text>
+  <text class="body" x="638" y="808">O vetor tem de chegar para reconstruir a janela inteira;</text>
+  <text class="body" x="638" y="826">20 % dos instantes escondidos à entrada (denoising).</text>
+  <text class="body" x="638" y="850">Tráfego: o mesmo ruído do TS2Vec, com a janela limpa</text>
+  <text class="body" x="638" y="868">como alvo, para o vetor não depender dele.</text>
+  <text class="muted" x="638" y="892">Os dois: mesmas sequências, oversampling e early stopping.</text>
+
+  <!-- row 6: K-means -->
+  <path class="flow" d="M540 904 V934" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1100 904 V934" marker-end="url(#arrow)"/>
+  <text class="step" x="60" y="930">6 · CLUSTER — K-MEANS SOBRE OS VETORES DE CADA MODELO</text>
+  <rect class="road" x="60" y="938" width="520" height="128" rx="10"/>
+  <text class="title" x="78" y="966">K = 2, treinado em road profiles</text>
+  <rect class="chip-class" x="78" y="980" width="70" height="26" rx="13"/><text class="chip" x="113" y="997" text-anchor="middle">good</text>
+  <rect class="chip-class" x="156" y="980" width="70" height="26" rx="13"/><text class="chip" x="191" y="997" text-anchor="middle">poor</text>
+  <text class="muted" x="240" y="997">nomes pela vibração média</text>
+  <text class="body" x="78" y="1030">Um vetor por segmento (média das sessões): os clusters são</text>
+  <text class="body" x="78" y="1048">de estradas, não de viagens. Confiança exp(−d²/T) calibrada.</text>
+
+  <rect class="traffic" x="620" y="938" width="520" height="128" rx="10"/>
+  <text class="title" x="638" y="966">K = 10 clusters → 6 classes, treinado nas janelas</text>
+  <rect class="chip-class" x="638" y="980" width="72" height="26" rx="13"/><text class="chip" x="674" y="997" text-anchor="middle">stopped</text>
+  <rect class="chip-class" x="716" y="980" width="104" height="26" rx="13"/><text class="chip" x="768" y="997" text-anchor="middle">stop_and_go</text>
+  <rect class="chip-class" x="826" y="980" width="54" height="26" rx="13"/><text class="chip" x="853" y="997" text-anchor="middle">slow</text>
+  <rect class="chip-class" x="886" y="980" width="94" height="26" rx="13"/><text class="chip" x="933" y="997" text-anchor="middle">urban_flow</text>
+  <rect class="chip-class" x="986" y="980" width="84" height="26" rx="13"/><text class="chip" x="1028" y="997" text-anchor="middle">road_flow</text>
+  <rect class="chip-class" x="638" y="1012" width="108" height="26" rx="13"/><text class="chip" x="692" y="1029" text-anchor="middle">highway_flow</text>
+  <text class="muted" x="760" y="1029">nomes pela velocidade mediana e paragens</text>
+  <text class="body" x="638" y="1055">K &gt; 6 para as raras janelas paradas terem centróide próprio.</text>
+
+  <!-- row 7: benchmark -->
+  <path class="flow" d="M540 1066 V1096" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1100 1066 V1096" marker-end="url(#arrow)"/>
+  <text class="step" x="60" y="1092">7 · BENCHMARK — O MELHOR MODELO DE CADA ALVO</text>
+  <rect class="bench" x="60" y="1100" width="1080" height="80" rx="10"/>
+  <text class="title" x="78" y="1126">Ganha quem dá a mesma classe à mesma estrada em dias diferentes</text>
+  <text class="body" x="78" y="1148">Nos segmentos held-out: ganho de consistência entre sessões face ao acaso (piso: mesma velocidade e tipo de via;</text>
+  <text class="body" x="78" y="1167">tráfego: mesmo segmento, tipo de dia e hora). Um modelo cujas classes seguem o veículo (NMI &gt; 0,15) é desqualificado.</text>
+
+  <!-- row 8: predict -->
+  <path class="flow" d="M540 1180 V1210" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1100 1180 V1210" marker-end="url(#arrow)"/>
+  <text class="step" x="60" y="1206">8 · PREDICT — O MODELO VENCEDOR, DECIDIDO POR ESTRADA</text>
+  <rect class="road" x="60" y="1214" width="520" height="132" rx="10"/>
+  <text class="title" x="78" y="1242">Road profile: a estrada, não uma viagem</text>
+  <text class="body" x="78" y="1264">Por segmento: média das janelas de cada sessão, depois a</text>
+  <text class="body" x="78" y="1282">mediana entre sessões. Uma viagem mal conduzida é vencida</text>
+  <text class="body" x="78" y="1300">pelas outras. Cada janela recebe a classe do seu segmento,</text>
+  <text class="body" x="78" y="1318">mesmo sem sequência própria.</text>
+
+  <rect class="traffic" x="620" y="1214" width="520" height="132" rx="10"/>
+  <text class="title" x="638" y="1242">Padrão de tráfego da estrada</text>
+  <text class="body" x="638" y="1264">Mediana das sessões no segmento × tipo de dia × hora; com</text>
+  <text class="body" x="638" y="1282">menos de 3 sessões, segmento × hora; senão, o segmento.</text>
+  <text class="body" x="638" y="1300">Ex.: "nos dias úteis às 17h este troço é slow". Fica mais fino</text>
+  <text class="body" x="638" y="1318">sozinho à medida que entram dados.</text>
+
+  <!-- row 9: output -->
+  <path class="flow" d="M540 1346 V1378" marker-end="url(#arrow)"/>
+  <path class="flow" d="M1100 1346 V1378" marker-end="url(#arrow)"/>
+  <rect class="out" x="60" y="1382" width="1080" height="104" rx="10"/>
+  <text class="out-title" x="80" y="1410">Uma linha por janela → API</text>
+  <text class="out-mono" x="80" y="1432">shared/datasets/previsoes/previsoes_nao_supervisionado.csv  →  api: scripts.load_janelas  →  PostgreSQL</text>
+  <text class="out-body" x="80" y="1452">&lt;alvo&gt;_pred, _conf, _modelo, _cluster · "unknown" (conf 0) em segmentos com menos de 3 sessões · labels das regras para comparar</text>
+  <text class="out-mono" x="80" y="1474">+ traffic_profile.csv: tráfego típico por segmento e intervalo de tempo (a API ainda não o lê)</text>
+
+  <!-- evaluation -->
+  <rect class="eval" x="60" y="1506" width="1080" height="64" rx="10"/>
+  <text class="step" x="80" y="1530">EVALUATE (SEM LABELS) → results/</text>
+  <text class="body" x="80" y="1552">Consistência entre sessões · NMI com veículo, velocidade, tipo de via e viragem · recall das paragens · fiabilidade da confiança · benchmark</text>
+</svg>
