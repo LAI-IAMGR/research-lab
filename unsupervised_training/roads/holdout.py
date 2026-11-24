@@ -23,3 +23,12 @@ def is_held_out(segment_ids: pd.Series, rule: RoadDataRule) -> np.ndarray:
     unique = segment_ids.dropna().unique()
     held = {s: _hash_fraction(s, rule.held_out_seed) < rule.held_out_fraction for s in unique}
     return segment_ids.map(held).fillna(False).astype(bool).to_numpy()
+
+
+def segment_folds(segment_ids: pd.Series, n_folds: int, seed: int) -> np.ndarray:
+    """Fold 0..n_folds-1 of each row's segment (-1 without a segment), stable like the held-out choice.
+
+    The id is hashed with a "fold:" prefix so the folds do not line up with the held-out hash."""
+    unique = segment_ids.dropna().unique()
+    fold = {s: int(_hash_fraction(f"fold:{s}", seed) * n_folds) for s in unique}
+    return segment_ids.map(fold).fillna(-1).astype(int).to_numpy()

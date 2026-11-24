@@ -25,8 +25,9 @@ o modelo que a API usa. A classe final é sempre **da estrada** (todas as sessõ
 | 6 | cluster | `clustering/` | embeddings | `artifacts/models/clusters_<alvo>_<modelo>.joblib`, `artifacts/clusters/` |
 | 7 | evaluate | `evaluation/` | atribuições dos clusters | `results/`, `artifacts/models/selected_models.json` |
 | 8 | predict | `inference/` | tudo o anterior | `shared/datasets/previsoes/previsoes_nao_supervisionado.csv`, `traffic_profile.csv` |
+| 9 | explain | `evaluation/explain.py` | encoders, K-means, atribuições | `results/explain_*` |
 
-`python pipeline.py run` corre 2 → 8. Todos os números ajustáveis estão em [`config.py`](../config.py); todos os
+`python pipeline.py run` corre 2 → 9 (o explain fica no fim: se falhar, o ficheiro da API já foi escrito). Todos os números ajustáveis estão em [`config.py`](../config.py); todos os
 caminhos em [`paths.py`](../paths.py).
 
 ### 1. Ingestion
@@ -63,7 +64,11 @@ O export de 2026-11-23 cobre 2026-07-01 a 2026-11-23: 832 909 registos, 10 veíc
 pontos centrais acima de 20 km/h com ≤ 2 s entre eles. Cada eixo fica só com a vibração da estrada:
 
 1. menos a sua mediana na sessão: gravidade e montagem da caixa;
-2. menos a sua regressão, por sessão, na aceleração longitudinal e lateral: travagens e curvas;
+2. menos a sua regressão, por sessão, na aceleração longitudinal e lateral do ponto **e dos pontos vizinhos** (o
+   anterior e o seguinte): travagens e curvas. Os vizinhos porque o GPS descreve o passo que acaba no ponto (meio
+   passo atrás do acelerómetro) e a caixa abana à entrada e à saída das curvas; sem eles, no 5.º treino as janelas
+   `poor` viravam ~3× mais que as `good`. Opcional (desligado): deixar de fora as janelas que viram demasiado
+   (`max_turn_rate_std_dps`), se o passo explain mostrar que o `poor` continua a seguir as curvas;
 3. a dividir pelo seu IQR no veículo e banda de 20 km/h (só sessões de treino): carros e velocidades comparáveis;
 4. menos a sua média na janela: inclinação e curvas longas não são vibração.
 
@@ -127,11 +132,21 @@ sessões de validação, as mesmas sequências e o mesmo oversampling.
 
 K-means sobre os vetores de norma 1 de cada modelo (100 reinícios):
 
-- piso, **K = 2**, treinado em **road profiles**: um vetor por segmento (média das janelas de cada sessão, depois média
-  das sessões), por isso os clusters são de estradas e não de viagens. Nomes pela vibração média: `good` < `poor`;
-- tráfego, **K = 10**, treinado nas janelas com oversampling, nomes pelas medianas de cada cluster, por esta ordem:
-  `stopped` (tempo parado mediano ≥ 50 %), `stop_and_go` (≥ 50 % das janelas com ≥ 15 % parado), `slow` (< 30 km/h),
-  `urban_flow` (< 60), `road_flow` (< 80), `highway_flow`. K > 6 para as janelas paradas (~2 %) terem centróide.
+- piso, **K = 2 ou 3**, treinado em **road profiles**: um vetor por segmento (média das janelas de cada sessão, depois
+  média das sessões), por isso os clusters são de estradas e não de viagens. Nomes pela vibração média:
+  `good` < (`fair` <) `poor`;
+- tráfego, **K de 6 a 16**, treinado nas janelas com oversampling, nomes pelas medianas de cada cluster, por esta
+  ordem: `stopped` (tempo parado mediano ≥ 50 %), `stop_and_go` (≥ 50 % das janelas com ≥ 15 % parado), `slow`
+  (< 30 km/h), `urban_flow` (< 60), `road_flow` (< 80), `highway_flow`. K ≥ 6 para haver um centróide por classe,
+  e mais para as janelas paradas (~2 %) poderem ter o seu.
+
+**Escolha do K**, por alvo e modelo: as estradas de treino são divididas em 2 folds por segmento (hash do id, como o
+held-out); para cada K candidato, o K-means é treinado num fold e medido no outro com a **mesma pontuação do
+benchmark** (ganho de consistência entre sessões), e vice-versa. Ganha o K com maior ganho médio entre os que não
+seguem o veículo (NMI ≤ 0,15); em empate, o menor. Não pela silhouette: com vetores de 320 dimensões fica entre 0,03 e
+0,15 para quase todos os K, e onde sobe (tráfego, K = 2: parado vs em movimento) há menos clusters do que classes.
+Nem nos segmentos held-out: ficam para o benchmark medir o K escolhido sem ter ajudado a escolhê-lo.
+`results/k_selection.csv` e `figures/k_selection.png` mostram inércia, silhouette e o ganho de cada K.
 
 **Confiança** (`_conf` da API): pertença `exp(−d² / T)` aos centróides, somada por classe, com `T` calibrada para que
 conf 0,7 queira dizer "a janela mantém a classe em ~70 % das perturbações que o modelo aprendeu a ignorar".
@@ -147,11 +162,18 @@ paragens no tráfego, fiabilidade da confiança.
 consistência entre sessões face ao acaso:
 
 - piso: mesmo segmento, sessões diferentes → mesma classe? Acaso: classes baralhadas dentro da mesma banda de
-  velocidade e tipo de via;
+  velocidade, tipo de via **e banda de viragem** (quintil do desvio da taxa de viragem). Sem a viragem, uma estrada
+  com curvas dava sempre `poor` e isso contava como consistência; `evaluation_road_condition.csv` mostra os dois
+  ganhos (`consistency_gain` e `consistency_gain_without_turning_control`);
 - tráfego: mesmo segmento, tipo de dia e hora, sessões diferentes → mesma classe? Acaso: baralhadas dentro da hora.
 
 Um modelo com NMI com o veículo > 0,15 é desqualificado; em empate ganha o TS2Vec. O vencedor de cada alvo fica em
 `artifacts/models/selected_models.json` e é o que o `predict` usa.
+
+Cada alvo tem também uma linha **`rules`**, medida da mesma forma mas sem modelo: as labels antigas das regras no
+piso, e no tráfego os mesmos limiares dos nomes dos clusters aplicados a cada janela. Nunca ganha; é a fasquia
+(coluna `beats_rules`). As classes do tráfego são definidas por esses limiares, por isso um modelo que não os bate
+não acrescenta nada com o seu encoder.
 
 ### 8. Predict
 
@@ -174,6 +196,29 @@ O ficheiro da API mantém as colunas de sempre (a API não muda) e junta algumas
 `road_segment_id`, `road_condition_sessions`, `road_condition_window_pred` (a classe desta viagem só),
 `traffic_flow_pattern_level`, `traffic_flow_sessions`, `traffic_flow_window_pred`. O `traffic_profile.csv` tem o
 tráfego típico de cada segmento e intervalo de tempo, para a API vir a servir.
+
+### 9. Explain: o que os clusters seguem
+
+Três verificações, para cada alvo e modelo (`results/explain_*`):
+
+| Pergunta | Como | Ficheiro |
+|---|---|---|
+| Que entradas o encoder usa? | **Channel ablation**: baralha um canal (ou grupo: eixos, OBD) entre janelas, codifica outra vez e conta as janelas que mudam de cluster. Um canal ignorado não muda nenhuma. | `explain_channel_ablation.csv` |
+| Que features legíveis explicam os clusters? | **Modelo substituto**: gradient boosting que aprende o cluster de cada janela a partir de velocidade, viragem, jerk, veículo, …, nas estradas de treino. A balanced accuracy nas held-out diz quanto essas features explicam; a queda quando se baralha uma feature (ou um papel inteiro) diz quanto o modelo precisa dela. Uma árvore de profundidade 3 diz o mesmo em regras. | `explain_surrogate.csv`, `explain_importance.csv`, `explain_tree_<alvo>_<modelo>.txt` |
+| O `poor` segue as curvas? | **Bandas de viragem** (só piso): em cada quintil da viragem, a parte de cada classe, a vibração e o jerk por classe, e o ganho de consistência dentro da banda. | `explain_turning_bands.csv` |
+
+Cada feature tem um papel: **signal** (o que a classe deve descrever: vibração e jerk no piso; velocidade, paragens,
+arranques e travagens no tráfego), **confound** (não pode mandar: veículo, velocidade e viragem no piso; veículo e
+leituras OBD no tráfego) e **context** (pode acompanhar por boas razões: tipo de via, hora). O jerk é calculado dos
+mesmos eixos que o encoder do piso vê, por isso é um resumo da entrada e não uma causa à parte.
+
+Como ler:
+
+- importância do papel `confound` grande → os clusters seguem o que não devem (ex.: viragem no piso);
+- balanced accuracy do substituto baixa → as features legíveis não explicam os clusters (o encoder usa outra coisa);
+- nas bandas de viragem, se o `poor` continua a vibrar mais que o `good` e o ganho continua positivo dentro de cada
+  banda, a classe é da estrada; se a parte de `poor` sobe com a banda e o ganho dentro das bandas é ~0, segue as
+  curvas e vale a pena ligar `max_turn_rate_std_dps`.
 
 ## Porque é que a classe é da estrada e não da viagem
 

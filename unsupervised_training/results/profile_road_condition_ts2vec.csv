@@ -1,0 +1,3 @@
+predicted_class,windows,share,vibration,mean_jerk,median_speed_kmh,median_yaw_std_dps,ramp_share,surface_?,surface_cobblestone,surface_paved,surface_unpaved,veh01,veh02,veh03,veh04,veh05,veh06,veh07,veh08,veh09,veh10
+good,18541,0.67,-0.276,2.1,66.0,1.408,0.034,0.148,0.005,0.846,0.0,0.426,0.002,0.064,0.163,0.043,0.044,0.079,0.088,0.01,0.081
+poor,9147,0.33,0.563,7.675,46.0,3.98,0.082,0.228,0.01,0.762,0.0,0.41,0.004,0.038,0.235,0.047,0.042,0.075,0.045,0.019,0.085

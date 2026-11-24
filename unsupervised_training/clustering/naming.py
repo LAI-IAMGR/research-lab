@@ -44,6 +44,17 @@ def name_traffic_clusters(stats: pd.DataFrame) -> dict[int, str]:
     return names
 
 
+def name_traffic_windows(meta: pd.DataFrame, stopped_window_min_fraction: float) -> pd.Series:
+    """The traffic class of each window by TRAFFIC_RULES alone, each window as a cluster of one (no model).
+
+    The benchmark's rules baseline: the classes are defined by these thresholds anyway, so a model is only worth
+    its encoder if its classes are more consistent across sessions than the thresholds applied to each window."""
+    stats = pd.DataFrame({"median_stopped_fraction": meta["stopped_fraction"],
+                          "share_with_stops": (meta["stopped_fraction"] >= stopped_window_min_fraction).astype(float),
+                          "median_speed_kmh": meta["mean_speed_kmh"]}, index=meta.index)
+    return pd.Series(name_traffic_clusters(stats), name="rule_class").reindex(meta.index)
+
+
 def ordered_classes(cluster_classes: dict[int, str], all_classes: tuple[str, ...]) -> list[str]:
     """The classes that occur, in the API's order."""
     return [c for c in all_classes if c in set(cluster_classes.values())]

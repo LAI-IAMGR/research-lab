@@ -65,8 +65,13 @@ def test_traffic_pattern_falls_back_to_coarser_slots():
 
 
 def test_the_best_gain_wins_unless_the_classes_follow_the_vehicle():
-    scores = pd.DataFrame({"target": ["road_condition"] * 2 + ["traffic_flow"] * 2, "model": ["ts2vec", "gru"] * 2,
-                           "consistency_gain": [0.20, 0.30, 0.40, 0.10], "nmi_vehicle": [0.01, 0.30, 0.05, 0.02]})
+    scores = pd.DataFrame({"target": ["road_condition"] * 3 + ["traffic_flow"] * 3,
+                           "model": ["ts2vec", "gru", "rules"] * 2, "kind": ["model", "model", "baseline"] * 2,
+                           "consistency_gain": [0.20, 0.30, 0.25, 0.40, 0.10, 0.90],
+                           "nmi_vehicle": [0.01, 0.30, 0.00, 0.05, 0.02, 0.00]})
     table, chosen = select_models(scores, BenchmarkConfig(max_nmi_vehicle=0.15))
     assert chosen == {"road_condition": "ts2vec", "traffic_flow": "ts2vec"}   # gru disqualified on road condition
-    assert table["winner"].sum() == 2
+    assert table["winner"].sum() == 2                                         # the rules never win, even with 0.90
+    beats = table.set_index(["target", "model"])["beats_rules"]
+    assert beats[("road_condition", "gru")] and not beats[("road_condition", "ts2vec")]
+    assert beats[("traffic_flow", "rules")] is pd.NA                          # a baseline is not compared to itself

@@ -25,8 +25,8 @@ decididas **por estrada**, com todas as sessões que a percorreram, e não por v
 
 3. Na API: `uv run python -m scripts.load_janelas --replace`.
 
-O `run` refaz tudo a partir do export: sessões, sequências, os dois modelos, clusters, avaliação, benchmark e
-previsões. Da primeira vez que aparecem zonas novas descarrega os seus tiles do OSM (é lento quando os servidores
+O `run` refaz tudo a partir do export: sessões, sequências, os dois modelos, clusters (com a escolha do K),
+avaliação, benchmark, previsões e o explain. Da primeira vez que aparecem zonas novas descarrega os seus tiles do OSM (é lento quando os servidores
 públicos do Overpass estão ocupados; se falhar, correr outra vez continua a partir dos tiles em cache).
 
 ## Comandos
@@ -34,9 +34,10 @@ públicos do Overpass estão ocupados; se falhar, correr outra vez continua a pa
 | Comando | O que faz |
 |---|---|
 | `python pipeline.py run` | todos os passos, do export ao ficheiro da API |
-| `python pipeline.py run --from train` | recomeça num passo: `sessions`, `clean`, `train`, `cluster`, `evaluate`, `predict` |
+| `python pipeline.py run --from train` | recomeça num passo: `sessions`, `clean`, `train`, `cluster`, `evaluate`, `predict`, `explain` |
 | `python pipeline.py <passo>` | só um passo |
 | `python pipeline.py predict` | previsões novas com os modelos já treinados (sem treino) |
+| `python pipeline.py explain` | o que os clusters seguem: canais, features legíveis, curvas (`results/explain_*`) |
 | `python pipeline.py run --epochs 1` | smoke test em CPU (os modelos não prestam, mas todos os passos correm) |
 | `python pipeline.py weather` | a chuva muda as classes? (`results/weather_check.csv`, precisa de internet) |
 | `python -m pytest tests` | testes unitários |
@@ -75,7 +76,8 @@ unsupervised_training/
 | `artifacts/models/encoder_<alvo>_<modelo>.pt`, `normalization.json` | train | encoders (TS2Vec e GRU) e as estatísticas com que foram treinados |
 | `artifacts/models/clusters_<alvo>_<modelo>.joblib` | cluster | K-means, classe de cada cluster, temperatura da confiança, impressão digital do encoder |
 | `artifacts/models/selected_models.json` | evaluate | o modelo vencedor de cada alvo (o que a inferência usa) |
-| `results/` | cluster, evaluate | `benchmark.csv`, `evaluation_*.csv`, `profile_*_<modelo>.csv`, `k_selection.csv`, `confidence_reliability.csv`, `figures/` |
+| `results/` | cluster, evaluate | `benchmark.csv` (com a linha `rules` de cada alvo), `evaluation_*.csv`, `profile_*_<modelo>.csv`, `k_selection.csv` (o ganho de cada K e o escolhido), `confidence_reliability.csv`, `figures/` |
+| `results/explain_*` | explain | `explain_channel_ablation.csv`, `explain_surrogate.csv`, `explain_importance.csv`, `explain_turning_bands.csv`, `explain_tree_<alvo>_<modelo>.txt` |
 | `../shared/datasets/previsoes/previsoes_nao_supervisionado.csv` | predict | uma linha por janela, para a API |
 | `../shared/datasets/previsoes/traffic_profile.csv` | predict | tráfego típico de cada segmento e intervalo de tempo (a API ainda não o lê) |
 

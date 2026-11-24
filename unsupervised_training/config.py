@@ -115,6 +115,10 @@ class RoadConditionCleaning:
     derivative_max_step_s: float = 5        # longest step to compute acceleration and turn rate
     regular_sampling_max_step_s: float = 2  # only points <= 2 s after the previous one (veh02 logs every 2-8 s)
     min_points_for_manoeuvres: int = 30     # points of a session needed to estimate the manoeuvre regression
+    manoeuvre_neighbour_points: int = 1     # the regression also uses the manoeuvres this many points before and
+                                            # after (GPS lags the accelerometer; curve entry/exit); 0 = old version
+    max_turn_rate_std_dps: float | None = None   # windows turning more than this get no sequence (None = keep all);
+                                                 # switch on only if results/explain_turning_bands.csv says so
     max_lateral_acceleration_ms2: float = 10
     max_longitudinal_acceleration_ms2: float = 8
     max_abs_z: float = 10                   # every continuous channel is clipped here after normalisation
@@ -185,9 +189,13 @@ class TrainingConfig:
 class ClusteringConfig:
     """K-means over the encoder's vectors, naming and calibrated confidence."""
 
-    k_min: int = 2
+    k_min: int = 2                          # inertia / silhouette curve (results/figures/k_selection.png)
     k_max: int = 10
-    final_k: dict = field(default_factory=lambda: {ROAD_CONDITION: 2, TRAFFIC_FLOW: 10})
+    # K is chosen among these by the consistency gain on folds of the training roads (clustering/k_selection.py).
+    # Road condition: the API has 2 or 3 classes. Traffic: at least 6 (one per class), more so rare behaviour
+    # (stopped windows, ~2 %) can get a centroid of its own.
+    k_candidates: dict = field(default_factory=lambda: {ROAD_CONDITION: (2, 3), TRAFFIC_FLOW: tuple(range(6, 17))})
+    selection_folds: int = 2                # training roads split by segment: fit on one part, score on the other
     n_init_search: int = 20
     n_init_final: int = 100
     stability_seeds: int = 5
@@ -202,8 +210,19 @@ class ClusteringConfig:
 class BenchmarkConfig:
     """How the model the API uses is chosen, per target, on the held-out segments."""
 
-    max_nmi_vehicle: float = 0.15           # classes that follow the vehicle disqualify a model
+    max_nmi_vehicle: float = 0.15           # classes that follow the vehicle disqualify a model (and a K)
     preferred_on_tie: str = "ts2vec"
+
+
+@dataclass(frozen=True)
+class ExplainConfig:
+    """What the clusters follow (evaluation/explain.py)."""
+
+    ablation_windows: int = 5000            # covered windows encoded again once per shuffled channel
+    permutation_repeats: int = 5            # shuffles per feature in the surrogate's importance
+    tree_depth: int = 3                     # the readable tree: 8 leaves at most
+    tree_min_leaf_windows: int = 50
+    seed: int = 42
 
 
 @dataclass(frozen=True)
@@ -223,6 +242,7 @@ class PipelineConfig:
     training: TrainingConfig = field(default_factory=TrainingConfig)
     clustering: ClusteringConfig = field(default_factory=ClusteringConfig)
     benchmark: BenchmarkConfig = field(default_factory=BenchmarkConfig)
+    explain: ExplainConfig = field(default_factory=ExplainConfig)
 
     def input_shaping(self) -> dict:
         """The constants that decide what the encoder sees; inference refuses to run if they changed."""

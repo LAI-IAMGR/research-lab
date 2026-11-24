@@ -6,15 +6,17 @@ Run inside unsupervised_training/, in the `iamgr` conda environment:
     python pipeline.py run --from train       # resume from a step (reuses the files the earlier steps wrote)
     python pipeline.py run --epochs 2         # quick CPU smoke test (the real training needs the GPU server)
     python pipeline.py predict                # only new predictions with the trained models
-    python pipeline.py <step>                 # one step: sessions, clean, train, cluster, evaluate, predict
+    python pipeline.py <step>                 # one step: sessions, clean, train, cluster, evaluate, predict, explain
 
 Steps, in order (each reads what the previous one wrote; see docs/pipeline.md):
     sessions  raw CSVs -> trips, OSM roads, 200 m road segments, windows      shared/datasets/janelas/
     clean     points -> road condition and traffic sequences (train split)  artifacts/sequences/train/
-    train     one TS2Vec encoder per target, covered roads, oversampled     artifacts/models/encoder_*.pt
-    cluster   K-means + class names + calibrated confidence                 artifacts/models/clusters_*.joblib
-    evaluate  metrics without labels, profiles, figures                     results/
+    train     TS2Vec and GRU encoders per target, covered roads, oversampled  artifacts/models/encoder_*.pt
+    cluster   K chosen on training-road folds, K-means + names + confidence artifacts/models/clusters_*.joblib
+    evaluate  metrics without labels, profiles, benchmark, figures          results/
     predict   inference sequences + road profiles -> the API's CSV          shared/datasets/previsoes/
+    explain   what the clusters follow: channel ablation, surrogate, turning results/explain_*
+(explain is last so that a failure there never stops the API's file from being written.)
 
 Not part of `run` (it calls an external service): python pipeline.py weather  -> results/weather_check.csv
 (does rain change the classes? see evaluation/weather.py).
@@ -26,7 +28,7 @@ import time
 
 from config import CONFIG
 
-STEPS = ["sessions", "clean", "train", "cluster", "evaluate", "predict"]
+STEPS = ["sessions", "clean", "train", "cluster", "evaluate", "predict", "explain"]
 
 
 def run_step(step: str, paths, epochs: int | None) -> None:
@@ -50,6 +52,9 @@ def run_step(step: str, paths, epochs: int | None) -> None:
     elif step == "predict":
         from inference.predict import predict
         predict(paths, CONFIG)
+    elif step == "explain":
+        from evaluation.explain import explain
+        explain(paths, CONFIG)
     elif step == "weather":
         from evaluation.weather import weather_check
         weather_check(paths, CONFIG)

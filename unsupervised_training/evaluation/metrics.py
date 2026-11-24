@@ -2,9 +2,9 @@
 
 Road condition is a property of the road, so the main check is consistency across sessions: does the same road
 segment, driven on different days, get the same class? The bar to beat is not plain chance but chance that
-keeps the speed band and road class (classes shuffled only inside each group): what we would get if the class
-only depended on those. Everything else checks the classes do not follow something that is not the road:
-vehicle, speed, road type, turning.
+keeps the speed band, the road class and the turn band (classes shuffled only inside each group): what we would
+get if the class only depended on those. Everything else checks the classes do not follow something that is not
+the road: vehicle, speed, road type, turning.
 """
 
 import numpy as np
@@ -13,6 +13,12 @@ from sklearn.metrics import normalized_mutual_info_score
 
 SPEED_BAND_KMH = 20
 LAST_SPEED_BAND = 6
+TURN_BANDS = 5                  # quintiles of the window's turn rate variability
+UNKNOWN_TURN_BAND = -1
+## WHAT THE ROAD CONDITION CHANCE REFERENCE KEEPS (COLUMNS ADDED BY with_road_condition_strata)
+ROAD_CONDITION_STRATA = ["_band", "_road_class", "_turn_band"]
+ROAD_CONDITION_STRATA_WITHOUT_TURNING = ["_band", "_road_class"]
+STOP_CLASSES = ("stopped", "stop_and_go")
 
 
 def consistency(frame: pd.DataFrame, column: str, unit: str = "segment_id") -> float:
@@ -41,7 +47,12 @@ def chance_consistency(frame: pd.DataFrame, column: str, rng: np.random.Generato
 
 
 def gain(value: float, reference: float) -> float:
-    """How much of the distance from the reference to perfect consistency (1) was gained."""
+    """How much of the distance from the reference to perfect consistency (1) was gained.
+
+    NaN when the reference is already perfect (e.g. every window of a turn band has the same class): there is
+    nothing to gain, and the division would be by zero."""
+    if np.isnan(reference) or reference >= 1:
+        return np.nan
     return (value - reference) / (1 - reference)
 
 
@@ -57,6 +68,32 @@ def nmi(a, b) -> float:
 
 def speed_band(speed_kmh: pd.Series) -> pd.Series:
     return (speed_kmh // SPEED_BAND_KMH).clip(upper=LAST_SPEED_BAND)
+
+
+def turn_band(yaw_std_dps: pd.Series) -> pd.Series:
+    """Quintile of the turn rate variability of each window (UNKNOWN_TURN_BAND without one).
+
+    Quintiles of the windows given, not fixed edges: the bands only have to group windows that turn alike."""
+    bands = pd.qcut(yaw_std_dps, TURN_BANDS, labels=False, duplicates="drop")
+    return bands.fillna(UNKNOWN_TURN_BAND).astype(int)
+
+
+def with_road_condition_strata(frame: pd.DataFrame) -> pd.DataFrame:
+    """Adds the groups the road condition chance reference keeps: speed band, road class and turn band.
+
+    Why turning too: "poor" windows turned ~3x more than "good" ones in the 5th training. If the classes only
+    followed curves, a curvy road would still get the same class every day; shuffling inside the turn band
+    takes that free consistency away from the gain."""
+    return frame.assign(_band=speed_band(frame["speed_median_kmh"]), _road_class=frame["osm_highway"].fillna("?"),
+                        _turn_band=turn_band(frame["yaw_std_dps"]))
+
+
+def stop_recall(frame: pd.DataFrame, column: str, stopped_window_min_fraction: float) -> float:
+    """Share of the windows with stops (>= stopped_window_min_fraction of the time stopped) given a stop class."""
+    with_stops = frame["stopped_fraction"] >= stopped_window_min_fraction
+    if not with_stops.any():
+        return np.nan
+    return float(frame.loc[with_stops, column].isin(STOP_CLASSES).mean())
 
 
 def speed_only_classes(frame: pd.DataFrame, column: str) -> np.ndarray:

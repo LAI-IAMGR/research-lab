@@ -11,9 +11,10 @@ import plotly.express as px
 from cleaning.sequence_set import SequenceSet
 from clustering.fit import channel_mean
 from config import MODELS, ROAD_CONDITION, TARGETS, TRAFFIC_FLOW, PipelineConfig
-from evaluation.benchmark import save_selection, score, select_models
-from evaluation.metrics import (chance_consistency, consistency, dissenting_passes, gain, nmi, speed_band,
-                                speed_only_classes, vehicle_deviation)
+from evaluation.benchmark import rules_score, save_selection, score, select_models
+from evaluation.metrics import (ROAD_CONDITION_STRATA, ROAD_CONDITION_STRATA_WITHOUT_TURNING, STOP_CLASSES,
+                                chance_consistency, consistency, dissenting_passes, gain, nmi, speed_only_classes,
+                                stop_recall, vehicle_deviation, with_road_condition_strata)
 from paths import TRAIN_MODE, Paths
 from roads.profile import leave_one_session_out_changes, per_session_probabilities, road_profiles
 
@@ -51,24 +52,28 @@ def road_profile_checks(assignments: pd.DataFrame, config: PipelineConfig) -> di
 
 def evaluate_road_condition(assignments: pd.DataFrame, sequences: SequenceSet, config: PipelineConfig,
                             rng: np.random.Generator) -> tuple[dict, pd.DataFrame]:
-    frame = assignments.assign(_band=speed_band(assignments["speed_median_kmh"]),
-                               _road_class=assignments["osm_highway"].fillna("?"))
+    frame = with_road_condition_strata(assignments)
     with_rules = frame.dropna(subset=["rule_road_condition"])
-    reference = chance_consistency(frame, "predicted_class", rng, by=["_band", "_road_class"])
-    rules_reference = chance_consistency(with_rules, "rule_road_condition", rng, by=["_band", "_road_class"])
+    reference = chance_consistency(frame, "predicted_class", rng, by=ROAD_CONDITION_STRATA)
+    ## THE REFERENCE OF THE 5TH TRAINING (NO TURNING CONTROL), TO COMPARE WITH EARLIER RUNS
+    reference_without_turning = chance_consistency(frame, "predicted_class", rng,
+                                                   by=ROAD_CONDITION_STRATA_WITHOUT_TURNING)
+    rules_reference = chance_consistency(with_rules, "rule_road_condition", rng, by=ROAD_CONDITION_STRATA)
     model, rules = consistency(frame, "predicted_class"), consistency(with_rules, "rule_road_condition")
     row = {"target": ROAD_CONDITION, "windows": len(frame), "covered_share": float(frame["covered_road"].mean()),
-           "consistency_across_sessions": model, "consistency_chance_same_speed_and_road_class": reference,
-           "consistency_gain": gain(model, reference), "consistency_rules": rules,
-           "consistency_gain_rules": gain(rules, rules_reference),
+           "consistency_across_sessions": model,
+           "consistency_chance_same_speed_road_class_and_turning": reference,
+           "consistency_gain": gain(model, reference),
+           "consistency_chance_same_speed_and_road_class": reference_without_turning,
+           "consistency_gain_without_turning_control": gain(model, reference_without_turning),
+           "consistency_rules": rules, "consistency_gain_rules": gain(rules, rules_reference),
            "consistency_speed_only": consistency(frame.assign(by_speed=speed_only_classes(frame, "predicted_class")),
                                                  "by_speed"),
            "consistency_chance": chance_consistency(frame, "predicted_class", rng),
            "nmi_vehicle": nmi(frame["vehicle_id"], frame["predicted_class"]),
            "nmi_speed_band": nmi(frame["_band"], frame["predicted_class"]),
            "nmi_road_class": nmi(frame["_road_class"], frame["predicted_class"]),
-           "nmi_turning": nmi(pd.qcut(frame["yaw_std_dps"], 5, labels=False, duplicates="drop").fillna(-1),
-                              frame["predicted_class"]),
+           "nmi_turning": nmi(frame["_turn_band"], frame["predicted_class"]),
            "vehicle_deviation": vehicle_deviation(frame, "predicted_class"),
            "nmi_rules": nmi(with_rules["rule_road_condition"], with_rules["predicted_class"]),
            **road_profile_checks(assignments, config)}
@@ -93,12 +98,12 @@ def evaluate_traffic(assignments: pd.DataFrame, config: PipelineConfig) -> tuple
     frame["with_stops"] = frame["stopped_fraction"] >= min_stopped
     frame["partial_stop_and_go"] = (frame["stopped_fraction"].between(min_stopped, PARTIAL_STOP_AND_GO_MAX_STOPPED)
                                     & (frame["n_stops"] >= 1))
-    stop_classes = frame["predicted_class"].isin(["stopped", "stop_and_go"])
+    stop_classes = frame["predicted_class"].isin(STOP_CLASSES)
     row = {"target": TRAFFIC_FLOW, "windows": len(frame), "covered_share": float(frame["covered_road"].mean()),
            "nmi_vehicle": nmi(frame["vehicle_id"], frame["cluster"]), "nmi_obd": nmi(frame["has_obd"], frame["cluster"]),
            "vehicle_deviation": vehicle_deviation(frame, "predicted_class"),
            "stops_precision": float(frame.loc[stop_classes, "with_stops"].mean()) if stop_classes.any() else np.nan,
-           "stops_recall": float(stop_classes[frame["with_stops"]].mean()),
+           "stops_recall": stop_recall(frame, "predicted_class", min_stopped),
            "partial_stop_and_go_recall": float((frame.loc[frame["partial_stop_and_go"], "predicted_class"]
                                                 == "stop_and_go").mean())}
     summary = ["mean_speed_kmh", "speed_std_kmh", "stopped_fraction", "n_stops", "n_starts", "n_brakes",
@@ -123,17 +128,23 @@ def reliability_table(paths: Paths) -> pd.DataFrame:
             .round(3).reset_index())
 
 
-def plot_k_selection(k_table: pd.DataFrame, final_k: dict, path) -> None:
+def plot_k_selection(k_table: pd.DataFrame, path) -> None:
+    """Inertia, silhouette and the selection gain per K; a dashed line at the K each model chose."""
     targets = list(k_table["target"].unique())
-    figure, axes = plt.subplots(2, len(targets), figsize=(6 * len(targets), 6), squeeze=False)
+    figure, axes = plt.subplots(3, len(targets), figsize=(6 * len(targets), 9), squeeze=False)
     for j, target in enumerate(targets):
-        for model, rows in k_table[k_table["target"] == target].groupby("model"):
-            axes[0, j].plot(rows["k"], rows["inertia"], "o-", label=model)
-            axes[1, j].plot(rows["k"], rows["silhouette"], "o-", label=model)
+        for model, rows in k_table[k_table["target"] == target].sort_values("k").groupby("model"):
+            line = axes[0, j].plot(rows["k"], rows["inertia"], "o-", label=model)[0]
+            axes[1, j].plot(rows["k"], rows["silhouette"], "o-", label=model, color=line.get_color())
+            scored = rows.dropna(subset=["selection_gain"])
+            axes[2, j].plot(scored["k"], scored["selection_gain"], "o-", label=model, color=line.get_color())
+            for axis in axes[:, j]:
+                axis.axvline(rows.loc[rows["chosen"].astype(bool), "k"].iat[0], color=line.get_color(), ls="--")
         axes[0, j].set(title=f"{target} | inertia (elbow)", xlabel="K")
-        axes[1, j].axvline(final_k[target], color="grey", ls="--")
         axes[1, j].set(title=f"{target} | silhouette (higher = better)", xlabel="K")
-        axes[1, j].legend()
+        axes[2, j].set(title=f"{target} | consistency gain on training-road folds (chooses K)", xlabel="K")
+        for axis in axes[:, j]:
+            axis.legend()
     figure.tight_layout()
     figure.savefig(path, dpi=120)
     plt.close(figure)
@@ -177,15 +188,19 @@ def evaluate(paths: Paths, config: PipelineConfig) -> None:
         scores += [score(ROAD_CONDITION, model, road, rng), score(TRAFFIC_FLOW, model, traffic, rng)]
     for target, target_rows in rows.items():
         pd.DataFrame(target_rows).set_index("model").T.round(4).to_csv(results / f"evaluation_{target}.csv")
+    ## THE RULE LABELS ARE THE SAME IN EVERY MODEL'S ASSIGNMENTS: ONE BASELINE ROW PER TARGET
+    stopped_min = config.clustering.stopped_window_min_fraction
+    scores += [rules_score(target, assignments[(target, MODELS[0])], stopped_min, rng) for target in TARGETS]
 
     benchmark, chosen = select_models(pd.DataFrame(scores), config.benchmark)
     benchmark.round(4).to_csv(results / "benchmark.csv", index=False)
     save_selection(paths, chosen)
     reliability_table(paths).to_csv(results / "confidence_reliability.csv", index=False)
-    plot_k_selection(pd.read_csv(results / "k_selection.csv"), config.clustering.final_k, figures / "k_selection.png")
+    plot_k_selection(pd.read_csv(results / "k_selection.csv"), figures / "k_selection.png")
     winner_traffic = assignments[(TRAFFIC_FLOW, chosen[TRAFFIC_FLOW])]
     plot_traffic_by_hour(winner_traffic, figures / "traffic_by_hour.png")
     save_traffic_map(winner_traffic, figures / "traffic_map.html", config.clustering.seed)
 
-    print(benchmark[["target", "model", "consistency_gain", "nmi_vehicle", "disqualified", "winner"]].round(3).to_string(index=False))
+    shown = ["target", "model", "consistency_gain", "nmi_vehicle", "disqualified", "beats_rules", "winner"]
+    print(benchmark[shown].round(3).to_string(index=False))
     print(f"selected: {chosen} | evaluation step done -> {results}")

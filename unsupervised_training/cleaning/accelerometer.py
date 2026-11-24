@@ -4,8 +4,9 @@ The raw accelerometer mixes gravity, the box's mounting, the driver's manoeuvres
 removes one of them:
 1. gravity + mounting: each axis minus its median over the session;
 2. manoeuvres: each axis minus its per-session regression on the longitudinal acceleration (GPS speed) and the
-   lateral one (speed x turn rate). The regression also absorbs the unknown orientation of the box. In the
-   2nd full training the "poor" cluster followed curves almost as much as vibration;
+   lateral one (speed x turn rate), at the point and at its neighbours. The regression also absorbs the unknown
+   orientation of the box. In the 2nd full training the "poor" cluster followed curves almost as much as
+   vibration; in the 5th, "poor" windows still turned ~3x more than "good" ones (see the neighbours below);
 3. vehicle and speed: each axis divided by its IQR for the (vehicle, 20 km/h speed band), fitted on training
    sessions only, so different cars and speeds become comparable (with one scale per vehicle the first test
    clustered by speed: "good" at 84 km/h, "poor" at 38 km/h).
@@ -42,9 +43,27 @@ def add_motion_signals(points: pd.DataFrame, cfg: RoadConditionCleaning) -> tupl
     return points, regular_step
 
 
+def manoeuvres_with_neighbours(points: pd.DataFrame, neighbour_points: int) -> pd.DataFrame:
+    """The manoeuvre signals of each point and of the neighbour_points points before and after it (same session).
+
+    Why the neighbours: GPS speed and heading are differences between two fixes, so they describe the step that
+    ends at the point, half a step behind the accelerometer; and the box is shaken when the car enters and leaves
+    a curve, not only in it. With the point's own value alone, those jolts stayed in the residual as "vibration"
+    and made curvy roads look poor. A neighbour outside the session, or without a value, takes the point's own.
+    `points` must be sorted by session and time (add_motion_signals does it)."""
+    columns = {name: points[name] for name in MANOEUVRES}
+    by_session = points.groupby("session_id")[MANOEUVRES]
+    for distance in range(1, neighbour_points + 1):
+        for side, shift in (("before", distance), ("after", -distance)):
+            shifted = by_session.shift(shift)
+            for name in MANOEUVRES:
+                columns[f"{name}_{side}_{distance}"] = shifted[name].fillna(points[name])
+    return pd.DataFrame(columns, index=points.index)
+
+
 def remove_gravity_and_manoeuvres(points: pd.DataFrame, regular_step: pd.Series,
                                   cfg: RoadConditionCleaning) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """AXES = accelerometer minus gravity and minus the part explained by manoeuvres.
+    """AXES = accelerometer minus gravity and minus the part explained by manoeuvres (with their neighbours).
 
     Only regularly sampled moving points above min_speed_kmh of sessions with at least min_points_for_manoeuvres
     of them get a value; the others stay NaN (they never enter a road condition sequence).
@@ -53,16 +72,19 @@ def remove_gravity_and_manoeuvres(points: pd.DataFrame, regular_step: pd.Series,
     points[AXES] = (points[RAW_AXES] - points.groupby("session_id")[RAW_AXES].transform("median")).to_numpy()
     usable = (regular_step & ~points["parado"] & (points["speed_kmh"] >= cfg.min_speed_kmh)
               & points[AXES + MANOEUVRES].notna().all(axis=1))
+    manoeuvres = manoeuvres_with_neighbours(points, cfg.manoeuvre_neighbour_points).loc[usable]
     residual = np.full((len(points), len(AXES)), np.nan)
     explained = []
-    rows = points.loc[usable, ["vehicle_id"] + AXES + MANOEUVRES]
+    rows = points.loc[usable, ["vehicle_id"] + AXES]
     for _, session in rows.groupby(points.loc[usable, "session_id"]):
         if len(session) < cfg.min_points_for_manoeuvres:
             continue
-        design = np.column_stack([session[MANOEUVRES].to_numpy(), np.ones(len(session))])
+        signals = manoeuvres.loc[session.index].to_numpy()
+        design = np.column_stack([signals, np.ones(len(session))])
         axes = session[AXES].to_numpy()
         coefficients = np.linalg.lstsq(design, axes, rcond=None)[0]
-        session_residual = axes - design[:, :2] @ coefficients[:2]      # keeps the intercept: centred per window later
+        ## THE INTERCEPT (LAST COEFFICIENT) IS KEPT: EACH WINDOW IS CENTRED LATER
+        session_residual = axes - signals @ coefficients[:-1]
         residual[session.index.to_numpy()] = session_residual            # the index is 0..n-1 (reset above)
         explained.append({"vehicle_id": session["vehicle_id"].iat[0],
                           **{a: 1 - session_residual[:, j].var() / max(axes[:, j].var(), 1e-9)

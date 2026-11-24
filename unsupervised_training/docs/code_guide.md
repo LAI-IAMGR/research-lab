@@ -7,7 +7,7 @@ modelo de cada alvo num benchmark em estradas que nenhum modelo viu, e escreve p
 (mediana de todas as sessões que a percorreram). Cada pasta é um passo; cada passo lê o que o anterior escreveu.
 
 ```text
-pipeline.py ─▶ sessions ─▶ clean ─▶ train ─▶ cluster ─▶ evaluate ─▶ predict
+pipeline.py ─▶ sessions ─▶ clean ─▶ train ─▶ cluster ─▶ evaluate ─▶ predict ─▶ explain
                   │           │        │         │           │           │
    raw/*.csv ─▶ ingestion     │   (2 modelos   (K-means   benchmark   road profile +
    OSM tiles ─▶ janelas,      │    × 2 alvos)   por        escolhe     padrão de tráfego
@@ -21,8 +21,8 @@ pipeline.py ─▶ sessions ─▶ clean ─▶ train ─▶ cluster ─▶ eval
 
 | Ficheiro | O que faz |
 |---|---|
-| [`pipeline.py`](../pipeline.py) | A linha de comandos. [`main`](../pipeline.py#L58) lê o comando (`run`, um passo, `weather`), cria os `Paths` e chama [`run_step`](../pipeline.py#L32) para cada passo, por ordem ([L73-75](../pipeline.py#L73)). Os imports são feitos dentro de `run_step` para o passo `sessions` não precisar de carregar o torch. |
-| [`config.py`](../config.py) | Todas as constantes, em `dataclass`es por passo ([`SessionConfig`](../config.py#L24), [`RoadDataRule`](../config.py#L139), [`TrainingConfig`](../config.py#L161), …), juntas em [`PipelineConfig`](../config.py#L210). [`input_shaping`](../config.py#L227) devolve as constantes que mudam o que o encoder vê: são guardadas com o modelo e a inferência recusa correr se mudarem. `MODELS` lista os dois modelos. |
+| [`pipeline.py`](../pipeline.py) | A linha de comandos. [`main`](../pipeline.py#L63) lê o comando (`run`, um passo, `weather`), cria os `Paths` e chama [`run_step`](../pipeline.py#L34) para cada passo, por ordem ([L80-83](../pipeline.py#L80)). Os imports são feitos dentro de `run_step` para o passo `sessions` não precisar de carregar o torch. |
+| [`config.py`](../config.py) | Todas as constantes, em `dataclass`es por passo ([`SessionConfig`](../config.py#L24), [`RoadDataRule`](../config.py#L143), [`TrainingConfig`](../config.py#L165), …), juntas em [`PipelineConfig`](../config.py#L229). [`input_shaping`](../config.py#L247) devolve as constantes que mudam o que o encoder vê: são guardadas com o modelo e a inferência recusa correr se mudarem. `MODELS` lista os dois modelos. |
 | [`paths.py`](../paths.py) | Onde cada passo lê e escreve ([`Paths`](../paths.py#L25)). Duas raízes: `shared/datasets` (dados partilhados com a API) e esta pasta (artifacts, results); as variáveis `IAMGR_SHARED_DIR` / `IAMGR_WORK_DIR` mudam-nas, para testar numa cópia. |
 | [`web_client.py`](../web_client.py) | Sessão HTTPS com o certificado do Windows ([`https_session`](../web_client.py#L23)), para o Overpass e o Open-Meteo (sem ela alguns PCs Windows falham com `CERTIFICATE_VERIFY_FAILED`). |
 
@@ -52,8 +52,8 @@ Entrada: [`build_sequences`](../cleaning/build.py#L34), em modo `train` (faz o s
 | Ficheiro | O que faz |
 |---|---|
 | [`split.py`](../cleaning/split.py) | [`validation_sessions`](../cleaning/split.py#L13): 20 % das sessões de cada veículo para validação (por sessão, não por janela, para a validação não ver quase-cópias do treino). |
-| [`accelerometer.py`](../cleaning/accelerometer.py) | O acelerómetro reduzido à vibração da estrada: derivadas ([`add_motion_signals`](../cleaning/accelerometer.py#L24)), sem gravidade nem manobras ([`remove_gravity_and_manoeuvres`](../cleaning/accelerometer.py#L45), uma regressão por sessão), escalado por veículo × banda de velocidade ([`fit_accelerometer_scales`](../cleaning/accelerometer.py#L82) / [`apply_accelerometer_scales`](../cleaning/accelerometer.py#L94)). |
-| [`road_condition.py`](../cleaning/road_condition.py) | [`build_road_condition_sequences`](../cleaning/road_condition.py#L56): os 8 pontos centrais de cada janela, centrados, + módulo → `(n, 8, 4)`; metadados com o segmento, a velocidade, a viragem e o jerk (para verificar, não entram no modelo). |
+| [`accelerometer.py`](../cleaning/accelerometer.py) | O acelerómetro reduzido à vibração da estrada: derivadas ([`add_motion_signals`](../cleaning/accelerometer.py#L25)), sem gravidade nem manobras ([`remove_gravity_and_manoeuvres`](../cleaning/accelerometer.py#L64), uma regressão por sessão nas manobras do ponto e dos vizinhos, [`manoeuvres_with_neighbours`](../cleaning/accelerometer.py#L46)), escalado por veículo × banda de velocidade ([`fit_accelerometer_scales`](../cleaning/accelerometer.py#L104) / [`apply_accelerometer_scales`](../cleaning/accelerometer.py#L116)). |
+| [`road_condition.py`](../cleaning/road_condition.py) | [`build_road_condition_sequences`](../cleaning/road_condition.py#L73): os 8 pontos centrais de cada janela, centrados, + módulo → `(n, 8, 4)`; metadados com o segmento, a velocidade, a viragem e o jerk (para verificar, não entram no modelo). Opcional: [`_without_sharp_turns`](../cleaning/road_condition.py#L54) deixa de fora as janelas que viram demasiado. |
 | [`traffic.py`](../cleaning/traffic.py) | [`session_grid`](../cleaning/traffic.py#L23) põe cada viagem numa grelha de 1 s com as paragens; [`build_traffic_sequences`](../cleaning/traffic.py#L73) corta janelas de 60 s a cada 30 s → `(n, 60, 9)`, com um resumo legível ([`window_summary`](../cleaning/traffic.py#L50)), a hora e o tipo de dia ([`day_type`](../cleaning/traffic.py#L64)). |
 | [`normalization.py`](../cleaning/normalization.py) | Guarda e lê o `normalization.json` (escalas, médias e desvios do treino). |
 | [`sequence_set.py`](../cleaning/sequence_set.py) | [`SequenceSet`](../cleaning/sequence_set.py#L11): `values` + `mask` + `channels` + `meta` de um alvo, com `save`/`load` (`.npz` + `.parquet`). |
@@ -63,7 +63,7 @@ Entrada: [`build_sequences`](../cleaning/build.py#L34), em modo `train` (faz o s
 | Ficheiro | O que faz |
 |---|---|
 | [`coverage.py`](../roads/coverage.py) | Que segmentos têm ≥ 3 sessões ([`on_covered_road`](../roads/coverage.py#L30)) e o papel de cada sequência ([`row_roles`](../roads/coverage.py#L45)): coberta, held-out, treino, validação. Treino, cluster e benchmark usam sempre esta função, por isso dividem as linhas da mesma maneira. |
-| [`holdout.py`](../roads/holdout.py) | [`is_held_out`](../roads/holdout.py#L21): 20 % dos segmentos, escolhidos por um hash do id (os mesmos quando entram dados). |
+| [`holdout.py`](../roads/holdout.py) | [`is_held_out`](../roads/holdout.py#L21): 20 % dos segmentos, escolhidos por um hash do id (os mesmos quando entram dados). [`segment_folds`](../roads/holdout.py#L28): os folds das estradas de treino com que se escolhe o K, pelo mesmo tipo de hash. |
 | [`oversampling.py`](../roads/oversampling.py) | [`oversampling_weights`](../roads/oversampling.py#L16): peso `n_janelas(segmento) ** -0.5`; [`draw_epoch`](../roads/oversampling.py#L23) sorteia uma epoch com esses pesos. |
 | [`profile.py`](../roads/profile.py) | O **road profile**: [`profiles`](../roads/profile.py#L59) faz a média por (estrada, sessão) e depois a mediana entre sessões, para qualquer chave (segmento, ou segmento + intervalo de tempo); [`road_profiles`](../roads/profile.py#L85) é o caso do piso. Com recency weighting ligado usa [`weighted_median`](../roads/profile.py#L39). |
 | [`traffic_pattern.py`](../roads/traffic_pattern.py) | O padrão de tráfego da estrada: [`pattern_tables`](../roads/traffic_pattern.py#L22) faz um profile por nível (segmento × tipo de dia × hora, segmento × hora, segmento) e [`window_patterns`](../roads/traffic_pattern.py#L34) dá a cada janela o nível mais fino com dados. |
@@ -94,28 +94,29 @@ EncoderModel (encoder_model.py): batches + oversampling + early stopping + encod
 
 ## 6. `clustering/` — K-means, nomes e confiança
 
-[`fit_clusters`](../clustering/fit.py#L162) chama [`fit_target`](../clustering/fit.py#L106) para cada alvo e modelo:
+[`fit_clusters`](../clustering/fit.py#L236) chama [`fit_target`](../clustering/fit.py#L176) para cada alvo e modelo:
 
-1. [`fitting_set`](../clustering/fit.py#L97): no piso, um vetor por segmento ([`segment_profile_vectors`](../clustering/fit.py#L52)); no tráfego, as janelas com oversampling.
-2. [`search_k`](../clustering/fit.py#L59) (inércia e silhouette de K = 2 a 10) e o K-means final com o K do config.
-3. [`cluster_classes_for`](../clustering/fit.py#L79): o nome de cada cluster ([`naming.py`](../clustering/naming.py): piso pela vibração, tráfego pelas regras de velocidade e paragens).
-4. Confiança: [`measured_agreement`](../clustering/fit.py#L86) mede quantas vezes cada janela de validação mantém a classe com ruído, e [`calibrate_temperature`](../clustering/confidence.py#L43) acerta `T` para que a confiança diga isso; [`predict_classes`](../clustering/confidence.py#L31) dá classe, confiança e probabilidades.
+1. [`fitting_set`](../clustering/fit.py#L107): no piso, um vetor por segmento ([`segment_profile_vectors`](../clustering/fit.py#L62)); no tráfego, as janelas com oversampling.
+2. A escolha do K, [`select_k`](../clustering/fit.py#L163): para cada candidato de `k_candidates`, [`score_k`](../clustering/fit.py#L127) treina o K-means num fold das estradas de treino ([`classes_with_k`](../clustering/fit.py#L116)) e mede o outro com a pontuação do benchmark; [`choose_k`](../clustering/fit.py#L152) fica com o maior ganho que não segue o veículo. [`search_k`](../clustering/fit.py#L69) só desenha a inércia e a silhouette. Depois, o K-means final com o K escolhido.
+3. [`cluster_classes_for`](../clustering/fit.py#L89): o nome de cada cluster ([`naming.py`](../clustering/naming.py): piso pela vibração, tráfego pelas regras de velocidade e paragens).
+4. Confiança: [`measured_agreement`](../clustering/fit.py#L96) mede quantas vezes cada janela de validação mantém a classe com ruído, e [`calibrate_temperature`](../clustering/confidence.py#L43) acerta `T` para que a confiança diga isso; [`predict_classes`](../clustering/confidence.py#L31) dá classe, confiança e probabilidades.
 5. Guarda o K-means (com a impressão digital do encoder, para nunca se misturar com outro) e as atribuições de cada janela.
 
 ## 7. `evaluation/` — métricas e benchmark
 
 | Ficheiro | O que faz |
 |---|---|
-| [`report.py`](../evaluation/report.py) | O passo ([`evaluate`](../evaluation/report.py#L159)): métricas e perfis de cada alvo e modelo ([`evaluate_road_condition`](../evaluation/report.py#L52), [`evaluate_traffic`](../evaluation/report.py#L89), [`road_profile_checks`](../evaluation/report.py#L29)), o benchmark e as figuras. |
-| [`metrics.py`](../evaluation/metrics.py) | As métricas sem labels: [`consistency`](../evaluation/metrics.py#L18) entre sessões, o acaso estratificado ([`chance_consistency`](../evaluation/metrics.py#L33)), [`gain`](../evaluation/metrics.py#L43), NMI, `vehicle_deviation`. |
-| [`benchmark.py`](../evaluation/benchmark.py) | [`score`](../evaluation/benchmark.py#L41) mede cada modelo nos segmentos held-out; [`select_models`](../evaluation/benchmark.py#L48) desqualifica quem segue o veículo e escolhe o vencedor de cada alvo; [`save_selection`](../evaluation/benchmark.py#L68) escreve `selected_models.json`. |
+| [`report.py`](../evaluation/report.py) | O passo ([`evaluate`](../evaluation/report.py#L170)): métricas e perfis de cada alvo e modelo ([`evaluate_road_condition`](../evaluation/report.py#L53), [`evaluate_traffic`](../evaluation/report.py#L94), [`road_profile_checks`](../evaluation/report.py#L30)), o benchmark com as linhas `rules` e as figuras. |
+| [`metrics.py`](../evaluation/metrics.py) | As métricas sem labels: [`consistency`](../evaluation/metrics.py#L24) entre sessões, o acaso estratificado ([`chance_consistency`](../evaluation/metrics.py#L39), com velocidade, tipo de via e banda de viragem no piso: [`with_road_condition_strata`](../evaluation/metrics.py#L81)), [`gain`](../evaluation/metrics.py#L49), NMI, `vehicle_deviation`, [`stop_recall`](../evaluation/metrics.py#L91). |
+| [`benchmark.py`](../evaluation/benchmark.py) | [`target_consistency`](../evaluation/benchmark.py#L55) é a pontuação de cada alvo (também a da escolha do K); [`score`](../evaluation/benchmark.py#L71) mede cada modelo nos segmentos held-out e [`rules_score`](../evaluation/benchmark.py#L76) a linha `rules`; [`select_models`](../evaluation/benchmark.py#L85) desqualifica quem segue o veículo, marca `beats_rules` e escolhe o vencedor de cada alvo; [`save_selection`](../evaluation/benchmark.py#L115) escreve `selected_models.json`. |
+| [`explain.py`](../evaluation/explain.py) | O passo `explain` ([`explain`](../evaluation/explain.py#L252)): [`channel_ablation`](../evaluation/explain.py#L89) (que canais o encoder usa), [`surrogate`](../evaluation/explain.py#L156) e [`readable_tree`](../evaluation/explain.py#L184) (que features legíveis explicam os clusters, com os papéis de `FEATURE_ROLES`), [`turning_bands`](../evaluation/explain.py#L210) (o `poor` segue as curvas?). |
 | [`weather.py`](../evaluation/weather.py) | O comando `weather`: chuva por sessão no Open-Meteo ([`session_rain`](../evaluation/weather.py#L67)) e se muda as classes ([`rain_effect`](../evaluation/weather.py#L79)). Fora do `run`. |
 
 ## 8. `inference/` — o ficheiro da API
 
 [`predict`](../inference/predict.py#L153):
 
-1. lê os vencedores ([`load_selection`](../evaluation/benchmark.py#L73)) e refaz as sequências em modo `inference`;
+1. lê os vencedores ([`load_selection`](../evaluation/benchmark.py#L120)) e refaz as sequências em modo `inference`;
 2. [`classify`](../inference/predict.py#L41): codifica com o modelo vencedor e atribui ao seu K-means;
 3. [`add_road_condition`](../inference/predict.py#L96): cada janela da API recebe o road profile do seu segmento principal ([`main_segment_of_windows`](../inference/predict.py#L65));
 4. [`add_traffic_flow`](../inference/predict.py#L116): o padrão de tráfego de cada janela de 60 s, e cada janela da API recebe o da janela de tráfego que mais se sobrepõe ([`overlapping_traffic_window`](../inference/predict.py#L77));
@@ -126,7 +127,10 @@ EncoderModel (encoder_model.py): batches + oversampling + early stopping + encod
 Testes do que é fácil de partir sem dar erro: privacidade e repetidos na ingestion, viagens do servidor e pausas,
 segmentos e map matching, cobertura e oversampling (nunca a mesma sequência duas vezes no batch), held-out estável,
 road profile (uma sessão estranha não muda a estrada), padrão de tráfego (recua para níveis mais grosseiros), road
-pairs, os dois modelos, confiança, nomes dos clusters e a escolha do vencedor. `python -m pytest tests`.
+pairs, os dois modelos, confiança, nomes dos clusters e a escolha do vencedor; e, desde o 5.º treino
+([`test_k_selection_and_explain.py`](../tests/test_k_selection_and_explain.py)): a escolha do K, os folds, o controlo
+da viragem, a linha `rules`, a regressão com vizinhos, o filtro das curvas e as peças do explain.
+`python -m pytest tests`.
 
 ## Conceitos usados
 
@@ -143,11 +147,15 @@ pairs, os dois modelos, confiança, nomes dos clusters e a escolha do vencedor. 
 | K-means com `sample_weight` | Agrupa vetores em K grupos à volta de centróides; os pesos fazem algumas linhas contar mais (o oversampling). | [sklearn KMeans](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html) |
 | NMI, ARI, silhouette | Quanto duas divisões partilham informação (NMI), concordam (ARI), e quão separados estão os grupos (silhouette). | [sklearn clustering metrics](https://scikit-learn.org/stable/modules/clustering.html#clustering-performance-evaluation) |
 | Held-out por hash | Um conjunto de teste escolhido por uma função fixa do id, por isso não muda quando entram dados. | [hashlib](https://docs.python.org/3/library/hashlib.html) |
+| Validação cruzada (folds) | Treinar numa parte dos dados e medir na outra, e trocar; aqui escolhe o K sem tocar nas estradas do benchmark. | [sklearn cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html) |
+| Gradient boosting | Muitas árvores pequenas, cada uma a corrigir os erros das anteriores; aqui é o modelo substituto que aprende os clusters. | [HistGradientBoostingClassifier](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html) |
+| Permutation importance | Baralhar uma feature e ver quanto a accuracy cai: o quanto o modelo precisava dela. | [sklearn permutation importance](https://scikit-learn.org/stable/modules/permutation_importance.html) |
+| Árvore de decisão | Perguntas sim/não sobre as features até chegar a uma classe; com profundidade 3 lê-se como regras. | [DecisionTreeClassifier](https://scikit-learn.org/stable/modules/tree.html) |
 | pytest | Corre as funções `test_*` e mostra as que falham. | [docs.pytest.org](https://docs.pytest.org/) |
 
 ## Como ver a correr
 
-- `python -m pytest tests -q`: 34 testes em ~15 s, sem dados.
+- `python -m pytest tests -q`: 45 testes em ~35 s, sem dados.
 - `python pipeline.py sessions` e depois abrir `../shared/datasets/janelas/pontos.parquet` com pandas: cada ponto
   tem `segment_id`; `pd.read_parquet(...).groupby("segment_id").session_id.nunique().describe()` mostra quantas
   sessões tem cada segmento.

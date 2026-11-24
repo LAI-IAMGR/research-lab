@@ -1,0 +1,5 @@
+target,model,held_out_windows,consistency,chance_reference,consistency_gain,nmi_vehicle,disqualified,winner
+road_condition,ts2vec,4065,0.8184,0.7428,0.2937,0.0092,False,True
+traffic_flow,ts2vec,4059,0.8681,0.6309,0.6426,0.0546,False,True
+road_condition,gru,4065,0.7832,0.7015,0.2737,0.003,False,False
+traffic_flow,gru,4059,0.8965,0.6186,0.7285,0.1584,True,False

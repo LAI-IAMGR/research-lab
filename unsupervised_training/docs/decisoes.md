@@ -122,10 +122,71 @@ O benchmark fica sempre atual. Custa ~30 % mais tempo de GPU.
 *Onde*: `training/train.py`.
 
 **D20 · Ganha o melhor no benchmark, por alvo.**
-Nos segmentos held-out, o maior ganho de consistência entre sessões face ao acaso (piso: mesma velocidade e tipo de
-via; tráfego: mesmo segmento, tipo de dia e hora, acaso dentro da hora). NMI com o veículo > 0,15 desqualifica; em
-empate, TS2Vec. Pode ganhar um modelo diferente em cada alvo. O `predict` usa o vencedor.
+Nos segmentos held-out, o maior ganho de consistência entre sessões face ao acaso (piso: mesma velocidade, tipo de
+via e banda de viragem, D27; tráfego: mesmo segmento, tipo de dia e hora, acaso dentro da hora). NMI com o veículo
+> 0,15 desqualifica; em empate, TS2Vec. Pode ganhar um modelo diferente em cada alvo. O `predict` usa o vencedor.
+No 5.º treino (2026-11-24) o GRU do tráfego tinha o maior ganho (0,73 vs 0,64) mas NMI com o veículo 0,158 e com
+"tem OBD" 0,43 (cada cluster tinha ~0 % ou ~100 % de janelas com OBD): desqualificado, ganhou o TS2Vec nos dois alvos.
 *Onde*: `BenchmarkConfig`, `evaluation/benchmark.py`, `results/benchmark.csv`, `artifacts/models/selected_models.json`.
+
+## Depois do 5.º treino (2026-11-24)
+
+Os resultados do 5.º treino mostraram três problemas: o `poor` andava com as curvas (velocidade mediana 46 vs 66 km/h,
+desvio da viragem 4,0 vs 1,4 °/s, NMI com a viragem 0,11, a maior das variáveis que não deviam contar), o K estava
+fixo (10 no tráfego, com silhouette 0,07) e nada dizia se o modelo do tráfego fazia melhor que os próprios limiares
+com que as classes são nomeadas (recall das paragens 0,47, nenhum cluster `stop_and_go` nem `road_flow`).
+
+**D26 · O K escolhe-se por folds das estradas de treino, com a pontuação do benchmark.**
+Candidatos: piso 2 ou 3 (as classes da API), tráfego 6 a 16. As estradas de treino dividem-se em 2 folds por hash do
+segmento; o K-means de cada K é treinado num fold e medido no outro (ganho de consistência, NMI com o veículo,
+recall das paragens). Ganha o maior ganho com NMI ≤ 0,15; em empate, o menor K. Não pela silhouette (0,03-0,15 para
+quase todos os K; no tráfego sobe só em K = 2) nem nos segmentos held-out (o benchmark tem de medir o K escolhido
+sem ter ajudado a escolhê-lo). O limiar do `stop_and_go` (≥ 50 % das janelas com paragens) fica: o cluster 0 do 5.º
+treino tinha 44 %, mas baixar o limiar para caber nele seria ajustar as regras a um treino.
+*Onde*: `ClusteringConfig.k_candidates`, `clustering/fit.py` (`select_k`, `score_k`, `choose_k`),
+`roads/holdout.py` (`segment_folds`), `results/k_selection.csv`.
+
+**D27 · O acaso do piso também mantém a banda de viragem.**
+Quintis do desvio da taxa de viragem de cada janela. Se a classe seguisse só as curvas, uma estrada com curvas teria
+sempre a mesma classe e isso contava como consistência; baralhar dentro da banda tira esse ganho de graça. O ganho
+antigo (sem viragem) continua em `evaluation_road_condition.csv`, para comparar com os treinos anteriores.
+*Onde*: `evaluation/metrics.py` (`turn_band`, `with_road_condition_strata`), `evaluation/benchmark.py`.
+
+**D28 · A regressão das manobras também usa o ponto anterior e o seguinte.**
+O GPS dá a velocidade e o rumo como diferenças entre dois registos, ou seja, do passo que acaba no ponto (meio passo
+atrás do acelerómetro), e a caixa abana à entrada e à saída das curvas. Só com o valor do próprio ponto, esses
+solavancos ficavam no resíduo como "vibração". Com os vizinhos, a regressão tem 6 sinais + constante por sessão
+(≥ 30 pontos). `manoeuvre_neighbour_points = 0` volta à versão anterior. Muda o que o encoder vê: treinar de novo a
+partir do `clean`.
+*Onde*: `RoadConditionCleaning.manoeuvre_neighbour_points`, `cleaning/accelerometer.py` (`manoeuvres_with_neighbours`).
+
+**D29 · Opção, desligada: deixar de fora as janelas que viram demasiado.**
+`max_turn_rate_std_dps` tira essas janelas das sequências do piso (a janela continua a receber a classe do seu
+segmento pelo road profile). Fica desligada até o passo explain mostrar que, depois de D28, o `poor` ainda segue as
+curvas: custa cobertura em rotundas e cruzamentos.
+*Onde*: `RoadConditionCleaning.max_turn_rate_std_dps`, `cleaning/road_condition.py` (`_without_sharp_turns`).
+
+**D30 · O benchmark tem uma linha `rules` por alvo.**
+Medida como os modelos, nos mesmos segmentos held-out, mas sem modelo: as labels antigas das regras (piso) e os
+limiares dos nomes dos clusters aplicados a cada janela (tráfego). Nunca ganha. Um vencedor que não a bate
+(`beats_rules = False`) dá um aviso: as classes do tráfego são definidas por esses limiares, por isso um encoder que
+não os bate não acrescenta nada.
+*Onde*: `evaluation/benchmark.py` (`rules_score`), `clustering/naming.py` (`name_traffic_windows`).
+
+**D31 · Passo `explain`: o que os clusters seguem.**
+Três verificações, no fim do `run` (se falhar, o ficheiro da API já está escrito): channel ablation (que canais o
+encoder usa), modelo substituto com papéis signal / confound / context e uma árvore de profundidade 3 (que features
+legíveis explicam os clusters), e bandas de viragem (o `poor` continua a vibrar mais e a ser consistente entre
+janelas que viram o mesmo?). O jerk conta como signal: é calculado dos mesmos eixos que o encoder do piso vê.
+*Onde*: `ExplainConfig`, `evaluation/explain.py`, `results/explain_*`.
+
+**D32 · O treino fica como está: AdamW, cosine annealing, early stopping.**
+Verificado no 5.º treino: as quatro curvas descem e estabilizam sem picos nem NaN, o early stopping parou três dos
+quatro modelos (o GRU do piso chegou às 300 epochs já plano, com o learning rate no mínimo do cosine). A validação
+fica abaixo do treino por construção: só o treino tem a perda dos road pairs, a augmentation e o dropout de canais.
+Os problemas encontrados estão no que a representação apanha (curvas, OBD), não em quão bem é otimizada, por isso
+outro otimizador, warmup ou mixed precision não os resolvem. Gradient clipping só se aparecer um pico ou NaN.
+*Onde*: `training/encoder_model.py` (`EncoderModel.fit`), `results/figures/training_curves.png`.
 
 ## Meteorologia
 

@@ -42,7 +42,24 @@ def _centre_points(points: pd.DataFrame, cfg: RoadConditionCleaning) -> tuple[pd
     skip = (n_valid.reindex(keys).to_numpy() - cfg.points_per_sequence) // 2     # long windows keep their centre
     position = valid_points.groupby("janela_key").cumcount().to_numpy() - skip[sequence]
     inside = (position >= 0) & (position < cfg.points_per_sequence)
-    return valid_points[inside].copy(), n_valid.reindex(keys), sequence[inside], position[inside]
+    centre, sequence, position = valid_points[inside], sequence[inside], position[inside]
+    if cfg.max_turn_rate_std_dps is not None:
+        keys = _without_sharp_turns(centre, keys, cfg.max_turn_rate_std_dps)
+        kept = centre["janela_key"].isin(keys).to_numpy()
+        centre, position = centre[kept], position[kept]
+        sequence = centre["janela_key"].map(pd.Series(np.arange(len(keys)), index=keys)).to_numpy()
+    return centre.copy(), n_valid.reindex(keys), sequence, position
+
+
+def _without_sharp_turns(centre: pd.DataFrame, keys: pd.Index, max_turn_rate_std_dps: float) -> pd.Index:
+    """The windows whose centre points turn at most max_turn_rate_std_dps (std of the turn rate).
+
+    Off by default: it is the fallback if the turning check (evaluation/explain.py) shows that "poor" still
+    follows curves after the manoeuvre regression. A window without a known turn rate is kept."""
+    turning = centre.groupby("janela_key")["yaw_dps"].std().reindex(keys)
+    sharp = (turning > max_turn_rate_std_dps).to_numpy()          # NaN compares False: kept
+    print(f"road condition: {sharp.sum():,} windows turning more than {max_turn_rate_std_dps} deg/s (std) left out")
+    return keys[~sharp]
 
 
 def _main_segment(selected: pd.DataFrame, keys: pd.Index) -> pd.Series:
@@ -94,6 +111,7 @@ def build_road_condition_sequences(points: pd.DataFrame, windows: pd.DataFrame, 
     meta["segment_id"] = _main_segment(selected, keys).to_numpy()
     assert (meta["janela_key"].to_numpy() == np.asarray(keys)).all(), "metadata out of sequence order"
     print(f"road condition: {values.shape} sequences | "
-          f"{in_windows['janela_key'].nunique() - len(keys):,} windows with fewer than {cfg.points_per_sequence} "
-          f"regular points above {cfg.min_speed_kmh:.0f} km/h | per vehicle {meta['vehicle_id'].value_counts().to_dict()}")
+          f"{in_windows['janela_key'].nunique() - len(keys):,} windows without a sequence (fewer than "
+          f"{cfg.points_per_sequence} regular points above {cfg.min_speed_kmh:.0f} km/h, or turning too much) | "
+          f"per vehicle {meta['vehicle_id'].value_counts().to_dict()}")
     return SequenceSet(values, mask, CHANNELS, meta), mean_std

@@ -6,6 +6,13 @@ non-held-out training sequences, and then assigns every window:
   sessions averaged): the clusters are made of roads, not of single trips;
 - traffic: fitted on the windows, with the oversampling weights (traffic is a moment, the road pattern comes
   later, at prediction).
+
+K is chosen per target and model among config.clustering.k_candidates, by the same score as the benchmark
+(consistency gain across sessions), on segment folds of the training roads: the K-means is fitted on one part of
+the roads and scored on the other. Not by silhouette: in 320 dimensions it is 0.03-0.15 for almost every K, and
+where it peaks (traffic, K = 2: stopped vs moving) there are fewer clusters than the API has classes. Not on the
+held-out roads either: they stay a fair test of the chosen K in the benchmark.
+
 HDBSCAN is not used: in 320 dimensions without reduction all distances look alike and most windows end up noise.
 """
 
@@ -23,10 +30,13 @@ from cleaning.sequence_set import SequenceSet
 from clustering.confidence import calibrate_temperature, predict_classes
 from clustering.naming import (name_road_condition_clusters, name_traffic_clusters, ordered_classes,
                                traffic_cluster_stats)
-from config import (MODELS, ROAD_CONDITION, ROAD_CONDITION_CLASSES, TARGETS, TRAFFIC_FLOW_CLASSES, ClusteringConfig,
-                    PipelineConfig)
+from config import (MODELS, ROAD_CONDITION, ROAD_CONDITION_CLASSES, TARGETS, TRAFFIC_FLOW, TRAFFIC_FLOW_CLASSES,
+                    ClusteringConfig, PipelineConfig)
+from evaluation.benchmark import target_consistency
+from evaluation.metrics import nmi, stop_recall
 from paths import TRAIN_MODE, Paths
-from roads.coverage import row_roles
+from roads.coverage import RowRoles, row_roles
+from roads.holdout import segment_folds
 from roads.oversampling import oversampling_weights
 from training.augmentation import traffic_resampling
 from training.encoder_model import EncoderModel
@@ -57,12 +67,12 @@ def segment_profile_vectors(vectors: np.ndarray, meta: pd.DataFrame) -> np.ndarr
 
 
 def search_k(vectors: np.ndarray, weights: np.ndarray, cfg: ClusteringConfig, target: str) -> pd.DataFrame:
-    """Inertia (elbow) and silhouette for K = k_min..k_max (and the final K). Silhouette is O(n²): on a
-    weighted sample."""
+    """Inertia (elbow) and silhouette for K = k_min..k_max (and every candidate K), for the figure only.
+    Silhouette is O(n²): on a weighted sample."""
     rng = np.random.default_rng(cfg.seed)
     sample = rng.choice(len(vectors), min(cfg.silhouette_sample, len(vectors)), replace=False, p=weights / weights.sum())
     rows = []
-    for k in range(cfg.k_min, max(cfg.k_max, cfg.final_k[target]) + 1):
+    for k in range(cfg.k_min, max(cfg.k_max, *cfg.k_candidates[target]) + 1):
         kmeans = KMeans(k, n_init=cfg.n_init_search, random_state=cfg.seed).fit(vectors, sample_weight=weights)
         rows.append({"target": target, "k": k, "inertia": kmeans.inertia_,
                      "silhouette": silhouette_score(vectors[sample], kmeans.labels_[sample])})
@@ -103,6 +113,66 @@ def fitting_set(target: str, vectors: np.ndarray, meta: pd.DataFrame, train_rows
     return vectors[train_rows], oversampling_weights(meta[train_rows], config.road_data[target])
 
 
+def classes_with_k(target: str, k: int, vectors: np.ndarray, sequences: SequenceSet, fit_rows: np.ndarray,
+                   config: PipelineConfig) -> np.ndarray:
+    """Class of every window from a K-means with K = k fitted on fit_rows, the way the final one is fitted."""
+    cfg = config.clustering
+    fit_vectors, fit_weights = fitting_set(target, vectors, sequences.meta, fit_rows, config)
+    kmeans = KMeans(k, n_init=cfg.n_init_search, random_state=cfg.seed).fit(fit_vectors, sample_weight=fit_weights)
+    clusters = kmeans.predict(vectors)
+    names = cluster_classes_for(target, sequences, clusters, cfg)
+    return pd.Series(clusters).map(names).to_numpy()
+
+
+def score_k(target: str, k: int, vectors: np.ndarray, sequences: SequenceSet, roles: RowRoles, folds: np.ndarray,
+            config: PipelineConfig) -> dict:
+    """K = k scored on each fold of the training roads by a K-means fitted on the other folds; mean of the folds.
+
+    Scored like the benchmark (consistency gain across sessions), plus NMI with the vehicle and, for traffic, the
+    share of windows with stops that get a stop class."""
+    cfg = config.clustering
+    per_fold, classes_seen = [], set()
+    for fold in range(cfg.selection_folds):
+        in_fold = folds == fold
+        classes = classes_with_k(target, k, vectors, sequences, roles.train & ~in_fold, config)
+        scored_rows = (roles.train | roles.validation) & in_fold
+        scored = sequences.meta[scored_rows].assign(predicted_class=classes[scored_rows])
+        rng = np.random.default_rng(cfg.seed)           # the same shuffles for every K: differences are the K's
+        per_fold.append({
+            "selection_gain": target_consistency(target, scored, "predicted_class", rng)["consistency_gain"],
+            "selection_nmi_vehicle": nmi(scored["vehicle_id"], scored["predicted_class"]),
+            "selection_stop_recall": (stop_recall(scored, "predicted_class", cfg.stopped_window_min_fraction)
+                                      if target == TRAFFIC_FLOW else np.nan)})
+        classes_seen |= set(scored["predicted_class"])
+    all_classes = ROAD_CONDITION_CLASSES if target == ROAD_CONDITION else TRAFFIC_FLOW_CLASSES
+    return {"k": k, **pd.DataFrame(per_fold).mean().to_dict(),
+            "selection_classes": "|".join(c for c in all_classes if c in classes_seen)}
+
+
+def choose_k(selection: pd.DataFrame, max_nmi_vehicle: float) -> int:
+    """The K with the best selection gain whose classes do not follow the vehicle; ties go to the smaller K."""
+    eligible = selection[selection["selection_nmi_vehicle"] <= max_nmi_vehicle]
+    if eligible.empty:
+        print(f"WARNING: at every K the classes follow the vehicle (NMI > {max_nmi_vehicle}); choosing by gain anyway")
+        eligible = selection
+    ranked = (eligible.assign(_gain=eligible["selection_gain"].fillna(-np.inf))
+              .sort_values(["_gain", "k"], ascending=[False, True]))
+    return int(ranked["k"].iat[0])
+
+
+def select_k(target: str, vectors: np.ndarray, sequences: SequenceSet, roles: RowRoles,
+             config: PipelineConfig) -> tuple[int, pd.DataFrame]:
+    """(chosen K, one row per candidate K with its selection scores and whether it was chosen)."""
+    cfg = config.clustering
+    folds = segment_folds(sequences.meta["segment_id"], cfg.selection_folds, cfg.seed)
+    selection = pd.DataFrame([score_k(target, k, vectors, sequences, roles, folds, config)
+                              for k in cfg.k_candidates[target]])
+    k = choose_k(selection, config.benchmark.max_nmi_vehicle)
+    selection["chosen"] = selection["k"] == k
+    print(selection.round(3).to_string(index=False))
+    return k, selection
+
+
 def fit_target(target: str, model: str, paths: Paths, config: PipelineConfig, normalization: dict,
                device: str) -> tuple[dict, pd.DataFrame]:
     """K-means, class names, confidence and assignments for one (target, model); returns its summary row."""
@@ -113,8 +183,11 @@ def fit_target(target: str, model: str, paths: Paths, config: PipelineConfig, no
     roles = row_roles(meta, config.road_data[target])
     fit_vectors, fit_weights = fitting_set(target, vectors, meta, roles.train, config)
 
-    k_table = search_k(fit_vectors, fit_weights, cfg, target).assign(model=model)
-    k = int(cfg.final_k[target])
+    print(f"\n{target} / {model}: choosing K among {list(cfg.k_candidates[target])}")
+    k, selection = select_k(target, vectors, sequences, roles, config)
+    k_table = (search_k(fit_vectors, fit_weights, cfg, target).merge(selection, on="k", how="outer")
+               .assign(target=target, model=model))
+    k_table["chosen"] = k_table["chosen"].fillna(False).astype(bool)
     kmeans = KMeans(k, n_init=cfg.n_init_final, random_state=cfg.seed).fit(fit_vectors, sample_weight=fit_weights)
     clusters = kmeans.predict(vectors)
     names = cluster_classes_for(target, sequences, clusters, cfg)
@@ -146,6 +219,7 @@ def fit_target(target: str, model: str, paths: Paths, config: PipelineConfig, no
 
     covered = roles.covered
     summary = {"target": target, "model": model, "k": k,
+               "selection_gain": float(selection.loc[selection["chosen"], "selection_gain"].iat[0]),
                "fitted_on": "road profiles" if target == ROAD_CONDITION else "windows", "fit_points": len(fit_vectors),
                "silhouette": float(k_table.loc[k_table["k"] == k, "silhouette"].iat[0]),
                "stability_ari": stability(fit_vectors, fit_weights, vectors[covered], k, cfg),
