@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 
 from config import BenchmarkConfig, RoadDataRule, TrafficPatternConfig
@@ -34,6 +35,43 @@ def test_ts2vec_with_road_pairs_trains_and_encodes():
                    road_pairs=pairs, pair_weight=0.5)
     model.fit(values, mask, epochs=1, verbose=False)
     assert model.encode(values, mask).shape == (40, 16)
+
+
+def test_ts2vec_validation_batches_leave_the_road_pairs_out():
+    rng = np.random.default_rng(0)
+    values, mask = rng.normal(size=(40, 8, 4)).astype(np.float32), np.ones((40, 8), bool)
+    pairs = RoadPairs(np.repeat(["a", "b"], 10), np.tile(np.arange(10), 2))       # pairs over the 20 training rows
+    model = TS2Vec(n_channels=4, output_dim=16, hidden_dim=8, depth=2, batch_size=16, device="cpu",
+                   road_pairs=pairs, pair_weight=0.5)
+    ## VALIDATION BIGGER THAN TRAINING: A VALIDATION BATCH LOOKING UP PAIRS WOULD INDEX PAST THE TRAINING ARRAYS
+    history = model.fit(values[:20], mask[:20], values, mask, epochs=1, verbose=False)
+    assert np.isfinite(history[0][2])
+
+
+@pytest.mark.parametrize("model_class", [TS2Vec, GRUAutoencoder])
+def test_validation_loss_sees_the_training_noise_and_repeats(model_class):
+    """Early stopping must watch the task the model trains on: on clean crops TS2Vec's validation loss fell to ~0."""
+    rng = np.random.default_rng(0)
+    values, mask = rng.normal(size=(32, 8, 3)).astype(np.float32), np.ones((32, 8), bool)
+    lengths = np.full(32, 8)
+    model = model_class(n_channels=3, output_dim=16, hidden_dim=8, batch_size=16, device="cpu",
+                        dropout_channels=[0, 1], dropout_probability=1.0)
+    noisy = model.validation_loss(values, mask, lengths)
+    assert model.validation_loss(values, mask, lengths) == noisy        # same crops, masks and noise every epoch
+    model.dropout_probability = 0.0
+    assert model.validation_loss(values, mask, lengths) != noisy        # the training's channel dropout counts
+
+
+def test_validation_does_not_change_what_training_draws():
+    rng = np.random.default_rng(0)
+    values, mask = rng.normal(size=(48, 8, 4)).astype(np.float32), np.ones((48, 8), bool)
+
+    def training_losses(validation_values, validation_mask) -> list[float]:
+        model = TS2Vec(n_channels=4, output_dim=16, hidden_dim=8, depth=2, batch_size=16, device="cpu")
+        history = model.fit(values, mask, validation_values, validation_mask, epochs=3, patience=10, verbose=False)
+        return [training_loss for _, training_loss, _ in history]
+
+    assert training_losses(values[:16], mask[:16]) == training_losses(None, None)
 
 
 def test_gru_autoencoder_learns_to_rebuild_and_gives_one_vector_per_window():

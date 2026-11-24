@@ -5,6 +5,7 @@ a batch into one vector per sequence. That keeps the benchmark fair: TS2Vec and 
 batches, the same oversampling, the same augmentations and the same early stopping.
 """
 
+import contextlib
 import time
 
 import numpy as np
@@ -12,7 +13,7 @@ import torch
 
 from roads.oversampling import draw_epoch
 
-VALIDATION_SEED = 1234      # the same random crops / masks on validation every epoch, so losses are comparable
+VALIDATION_SEED = 1234      # the same random crops, masks and noise on validation every epoch: losses are comparable
 
 
 class EncoderModel:
@@ -42,7 +43,8 @@ class EncoderModel:
         raise NotImplementedError
 
     def batch_loss(self, x, mask, lengths, rows) -> torch.Tensor:
-        """Training loss of one batch; rows are the batch's positions in the training arrays."""
+        """Training loss of one batch, training noise included; rows are the batch's positions in the training
+        arrays, None for a validation batch."""
         raise NotImplementedError
 
     def embed(self, x, mask) -> torch.Tensor:
@@ -87,21 +89,48 @@ class EncoderModel:
             x = self.erase_dropout_channels(x)
         return x
 
-    def _epoch(self, values, mask, lengths, train: bool, weights=None) -> float:
-        self.net.train(train)
+    def _epoch(self, values, mask, lengths, update_weights: bool, weights=None) -> float:
+        """Mean loss over one pass through the sequences; with update_weights, an optimizer step per batch."""
+        ## TRAIN MODE ON VALIDATION TOO: THE SAME RANDOM MASKING, DROPOUT, AUGMENTATION AND CHANNEL DROPOUT AS IN
+        ## TRAINING. WITHOUT THEM TS2VEC ONLY HAD TO MATCH TWO CROPS OF THE SAME CLEAN WINDOW: ON THE ROAD ITS
+        ## VALIDATION LOSS FELL TO ~0.02 BY EPOCH 50 (TRAINING ~4.4) AND EARLY STOPPING WATCHED A FLAT LINE
+        self.net.train(True)
         total, count = 0.0, 0
-        for rows in self._batches(lengths, shuffle=train, weights=weights):
+        for rows in self._batches(lengths, shuffle=update_weights, weights=weights):
             x = torch.as_tensor(values[rows], device=self.device)
             m = torch.as_tensor(mask[rows], device=self.device)
             n = torch.as_tensor(lengths[rows], device=self.device)
-            with torch.set_grad_enabled(train):
-                loss = self.batch_loss(x, m, n, rows)
-            if train:
+            with torch.set_grad_enabled(update_weights):
+                loss = self.batch_loss(x, m, n, rows if update_weights else None)
+            if update_weights:
                 self.optimizer.zero_grad()
                 loss.backward()
                 self.optimizer.step()
             total, count = total + loss.item() * len(rows), count + len(rows)
         return total / max(count, 1)
+
+    def validation_loss(self, values, mask, lengths) -> float:
+        """The loss on the validation sessions, without changing any weight."""
+        with self._seeded_randomness(VALIDATION_SEED):
+            return self._epoch(values, mask, lengths, update_weights=False)
+
+    @contextlib.contextmanager
+    def _seeded_randomness(self, seed: int):
+        """Draw from generators seeded with `seed` inside the block, then give training its own generators back.
+
+        Validation draws the same crops, masks and noise every epoch, so its losses differ only because the
+        weights did, and training goes on drawing exactly what it would have drawn without validation."""
+        training_rng = self.rng
+        ## fork_rng ALSO RESTORES THE GPU GENERATOR: RESTORING ONLY THE CPU ONE MADE TRAINING'S MASKS ON THE GPU
+        ## RESTART FROM THE SAME SEEDED STATE AFTER EVERY VALIDATION
+        gpu_devices = [self.device] if self.device.type == "cuda" else []
+        with torch.random.fork_rng(devices=gpu_devices, device_type="cuda"):
+            torch.manual_seed(seed)
+            self.rng = np.random.default_rng(seed)
+            try:
+                yield
+            finally:
+                self.rng = training_rng
 
     def prepare_training(self, values, mask, keep) -> None:
         """Hook for models that need the training arrays during batches (e.g. TS2Vec's road pairs)."""
@@ -127,15 +156,10 @@ class EncoderModel:
                                                               eta_min=self.learning_rate * min_learning_rate_fraction)
         for epoch in range(1, epochs + 1):
             started = time.time()
-            loss = self._epoch(values, mask, lengths, train=True, weights=weights)
+            loss = self._epoch(values, mask, lengths, update_weights=True, weights=weights)
             validation_loss = np.nan
             if validation_values is not None and len(validation_values) > 1:
-                state, torch_state = self.rng.bit_generator.state, torch.get_rng_state()
-                self.rng = np.random.default_rng(VALIDATION_SEED)
-                torch.manual_seed(VALIDATION_SEED)
-                validation_loss = self._epoch(validation_values, validation_mask, validation_lengths, train=False)
-                self.rng.bit_generator.state = state
-                torch.set_rng_state(torch_state)
+                validation_loss = self.validation_loss(validation_values, validation_mask, validation_lengths)
             schedule.step()
             self.history.append((epoch, loss, validation_loss))
             if verbose:

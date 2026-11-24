@@ -60,7 +60,7 @@ class GRUAutoencoder(EncoderModel):
         return self.net.encode(x, mask)
 
     def batch_loss(self, x, mask, lengths, rows):
-        noisy = self.perturb(x, mask) if self.net.training else x
+        noisy = self.perturb(x, mask)
         rebuilt = self.net.decode(self.net.encode(noisy, mask), x.size(1))
         real = mask.unsqueeze(-1).to(x.dtype)
         return (((rebuilt - x) ** 2) * real).sum() / (real.sum() * x.size(2)).clamp(min=1)

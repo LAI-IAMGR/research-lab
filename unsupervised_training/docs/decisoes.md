@@ -183,10 +183,22 @@ janelas que viram o mesmo?). O jerk conta como signal: é calculado dos mesmos e
 **D32 · O treino fica como está: AdamW, cosine annealing, early stopping.**
 Verificado no 5.º treino: as quatro curvas descem e estabilizam sem picos nem NaN, o early stopping parou três dos
 quatro modelos (o GRU do piso chegou às 300 epochs já plano, com o learning rate no mínimo do cosine). A validação
-fica abaixo do treino por construção: só o treino tem a perda dos road pairs, a augmentation e o dropout de canais.
+ficava abaixo do treino porque não tinha o ruído do treino; desde D33 só o TS2Vec do piso fica abaixo, por causa da
+perda dos road pairs, que só o treino tem.
 Os problemas encontrados estão no que a representação apanha (curvas, OBD), não em quão bem é otimizada, por isso
 outro otimizador, warmup ou mixed precision não os resolvem. Gradient clipping só se aparecer um pico ou NaN.
 *Onde*: `training/encoder_model.py` (`EncoderModel.fit`), `results/figures/training_curves.png`.
+
+**D33 · A perda de validação mede a mesma tarefa que o treino, com o mesmo ruído.**
+Antes, a validação corria em modo de avaliação: sem máscaras aleatórias, sem dropout, sem augmentation nem dropout de
+canais. Para o TS2Vec isso é só fazer coincidir dois recortes da mesma janela limpa, o que fica fácil depressa: no
+5.º treino, a validação do piso caiu para ~0,02 à epoch 50 (treino ~4,4) e ficou plana, por isso o early stopping
+olhava para uma linha que já não mexia. Agora a validação usa o mesmo ruído, sorteado com a mesma seed em todas as
+epochs (as perdas só mudam porque os pesos mudaram). Os road pairs ficam de fora: apontam para posições do treino.
+A seed da validação deixou também de mexer no gerador da GPU do treino (antes, depois de cada validação, as máscaras
+do treino na GPU recomeçavam do mesmo estado). Muda a epoch escolhida: treinar de novo a partir do `train`.
+*Onde*: `training/encoder_model.py` (`validation_loss`, `_epoch`), `training/ts2vec.py`, `training/gru_autoencoder.py`,
+`tests/test_models_and_benchmark.py`.
 
 ## Meteorologia
 

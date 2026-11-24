@@ -126,7 +126,8 @@ partir desse vetor. 20 % dos instantes são escondidos à entrada (denoising) e,
 o alvo é sempre a janela limpa, por isso o vetor não pode depender do ruído. O erro conta só nos instantes reais.
 
 Os dois: AdamW, learning rate de 1e-3 a 1e-5 (cosine), até 300 epochs, early stopping (paciência 30) na perda das
-sessões de validação, as mesmas sequências e o mesmo oversampling.
+sessões de validação, as mesmas sequências e o mesmo oversampling. A validação mede a mesma tarefa que o treino, com
+o mesmo ruído (máscaras, dropout, augmentation), sorteado sempre da mesma forma; só os road pairs ficam de fora.
 
 ### 6. Cluster
 

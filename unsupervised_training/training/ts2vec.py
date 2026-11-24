@@ -62,11 +62,11 @@ class TS2Vec(EncoderModel):
 
     def batch_loss(self, x, mask, lengths, rows):
         (x1, m1), (x2, m2), crop_length = two_overlapping_crops(x, mask, lengths, self.rng)
-        if self.net.training:
-            x1, x2 = self.perturb(x1, m1), self.perturb(x2, m2)
+        x1, x2 = self.perturb(x1, m1), self.perturb(x2, m2)
         z1 = self.net(x1, m1)[:, -crop_length:]
         z2 = self.net(x2, m2)[:, :crop_length]
         loss = hierarchical_contrastive_loss(z1, z2)
-        if self.net.training and self._pairs_in_use is not None:
+        ## ONLY TRAINING BATCHES HAVE ROAD PAIRS: THE PAIRS ARE POSITIONS IN THE TRAINING ARRAYS
+        if rows is not None and self._pairs_in_use is not None:
             loss = loss + self.pair_weight * self._road_pair_loss(x, mask, rows)
         return loss
