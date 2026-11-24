@@ -5,6 +5,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import MaxNLocator
 import pandas as pd
 import plotly.express as px
 
@@ -145,6 +146,7 @@ def plot_k_selection(k_table: pd.DataFrame, path) -> None:
         axes[2, j].set(title=f"{target} | consistency gain on training-road folds (chooses K)", xlabel="K")
         for axis in axes[:, j]:
             axis.legend()
+            axis.xaxis.set_major_locator(MaxNLocator(integer=True))      # K is a count: no 2.5 ticks
     figure.tight_layout()
     figure.savefig(path, dpi=120)
     plt.close(figure)
