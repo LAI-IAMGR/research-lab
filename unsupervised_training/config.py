@@ -10,8 +10,8 @@ ROAD_CONDITION = "road_condition"
 TRAFFIC_FLOW = "traffic_flow"
 TARGETS = (ROAD_CONDITION, TRAFFIC_FLOW)
 
-# Classes the API accepts (RoadCondition / TrafficFlow in api/app/schemas/janela.py). A new class name has to be
-# added there too, or the API rejects the predictions file.
+# Class names the predictions use. The API (api/app/schemas/road.py) passes any name through, so a new class
+# reaches the front end without an API change; only its description of the classes would need the new name.
 ROAD_CONDITION_CLASSES = ("good", "fair", "poor")
 TRAFFIC_FLOW_CLASSES = ("stopped", "stop_and_go", "slow", "urban_flow", "road_flow", "highway_flow")
 UNKNOWN_CLASS = "unknown"

@@ -84,8 +84,8 @@ unsupervised_training/
 As previsões mantêm as colunas da API: `<alvo>_pred`, `_conf`, `_modelo`, `_cluster` para `road_condition` e
 `traffic_flow`, as labels antigas das regras como `<alvo>_label`, `model_version`, `processed_utc`, `trajeto`.
 `unknown` (conf 0) quer dizer que o segmento da janela foi percorrido em menos de 3 sessões. A API mostra como
-`unknown` as previsões abaixo de `CONF_MIN` (0.5). Um nome de classe novo tem de ser acrescentado também à API
-(`api/app/schemas/janela.py`).
+`unknown` as previsões abaixo de `CONF_MIN` (0.5). A API aceita qualquer nome de classe, por isso uma classe nova
+chega ao front end sem mudar a API (só a descrição das classes em `api/app/schemas/road.py`).
 
 ## Ficheiros da versão antiga
 
