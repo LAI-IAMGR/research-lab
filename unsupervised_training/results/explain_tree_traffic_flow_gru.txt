@@ -1,0 +1,26 @@
+# traffic_flow / gru: depth-3 decision tree from readable window features to the cluster
+# balanced accuracy on held-out roads: 0.49
+# categories are one column per value (vehicle_id=veh04 > 0.50 means veh04); a missing number is -1
+
+|--- mean_rpm <= 26.82
+|   |--- osm_highway=motorway <= 0.50
+|   |   |--- stopped_fraction <= 0.46
+|   |   |   |--- class: cluster 2 (highway_flow)
+|   |   |--- stopped_fraction >  0.46
+|   |   |   |--- class: cluster 7 (stopped)
+|   |--- osm_highway=motorway >  0.50
+|   |   |--- mean_speed_kmh <= 87.01
+|   |   |   |--- class: cluster 4 (highway_flow)
+|   |   |--- mean_speed_kmh >  87.01
+|   |   |   |--- class: cluster 4 (highway_flow)
+|--- mean_rpm >  26.82
+|   |--- mean_rpm <= 2659.71
+|   |   |--- mean_speed_kmh <= 64.78
+|   |   |   |--- class: cluster 9 (slow)
+|   |   |--- mean_speed_kmh >  64.78
+|   |   |   |--- class: cluster 6 (highway_flow)
+|   |--- mean_rpm >  2659.71
+|   |   |--- mean_speed_kmh <= 70.81
+|   |   |   |--- class: cluster 5 (urban_flow)
+|   |   |--- mean_speed_kmh >  70.81
+|   |   |   |--- class: cluster 8 (highway_flow)

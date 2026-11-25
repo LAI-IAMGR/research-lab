@@ -1,5 +1,7 @@
-target,model,held_out_windows,consistency,chance_reference,consistency_gain,nmi_vehicle,disqualified,winner
-road_condition,ts2vec,4065,0.8184,0.7428,0.2937,0.0092,False,True
-traffic_flow,ts2vec,4059,0.8681,0.6309,0.6426,0.0546,False,True
-road_condition,gru,4065,0.7832,0.7015,0.2737,0.003,False,False
-traffic_flow,gru,4059,0.8965,0.6186,0.7285,0.1584,True,False
+target,model,kind,held_out_windows,consistency,chance_reference,consistency_gain,nmi_vehicle,disqualified,winner,beats_rules
+road_condition,ts2vec,model,4065,0.6751,0.5957,0.1964,0.0076,False,False,True
+traffic_flow,ts2vec,model,4059,0.8936,0.697,0.6489,0.0545,False,False,True
+road_condition,gru,model,4065,0.776,0.705,0.2407,0.0024,False,True,True
+traffic_flow,gru,model,4059,0.8872,0.6339,0.692,0.1062,False,True,True
+road_condition,rules,baseline,4065,0.7188,0.6605,0.1717,0.0005,False,False,
+traffic_flow,rules,baseline,4059,0.8163,0.5515,0.5904,0.0679,False,False,

@@ -1,0 +1,26 @@
+# road_condition / gru: depth-3 decision tree from readable window features to the cluster
+# balanced accuracy on held-out roads: 0.95
+# categories are one column per value (vehicle_id=veh04 > 0.50 means veh04); a missing number is -1
+
+|--- vibration <= -0.09
+|   |--- vibration <= -0.18
+|   |   |--- vibration <= -0.24
+|   |   |   |--- class: cluster 1 (good)
+|   |   |--- vibration >  -0.24
+|   |   |   |--- class: cluster 1 (good)
+|   |--- vibration >  -0.18
+|   |   |--- vibration <= -0.13
+|   |   |   |--- class: cluster 1 (good)
+|   |   |--- vibration >  -0.13
+|   |   |   |--- class: cluster 1 (good)
+|--- vibration >  -0.09
+|   |--- vibration <= -0.01
+|   |   |--- mean_jerk <= 1.52
+|   |   |   |--- class: cluster 0 (poor)
+|   |   |--- mean_jerk >  1.52
+|   |   |   |--- class: cluster 0 (poor)
+|   |--- vibration >  -0.01
+|   |   |--- vibration <= 0.06
+|   |   |   |--- class: cluster 0 (poor)
+|   |   |--- vibration >  0.06
+|   |   |   |--- class: cluster 0 (poor)

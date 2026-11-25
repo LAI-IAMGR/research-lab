@@ -1,0 +1,23 @@
+# traffic_flow / ts2vec: depth-3 decision tree from readable window features to the cluster
+# balanced accuracy on held-out roads: 0.56
+# categories are one column per value (vehicle_id=veh04 > 0.50 means veh04); a missing number is -1
+
+|--- mean_speed_kmh <= 0.03
+|   |--- mean_rpm <= 491.90
+|   |   |--- class: cluster 2 (stopped)
+|   |--- mean_rpm >  491.90
+|   |   |--- mean_engine_load <= 26.41
+|   |   |   |--- class: cluster 2 (stopped)
+|   |   |--- mean_engine_load >  26.41
+|   |   |   |--- class: cluster 2 (stopped)
+|--- mean_speed_kmh >  0.03
+|   |--- mean_speed_kmh <= 6.10
+|   |   |--- mean_limit_ratio <= 0.10
+|   |   |   |--- class: cluster 0 (stopped)
+|   |   |--- mean_limit_ratio >  0.10
+|   |   |   |--- class: cluster 0 (stopped)
+|   |--- mean_speed_kmh >  6.10
+|   |   |--- osm_highway=motorway <= 0.50
+|   |   |   |--- class: cluster 5 (urban_flow)
+|   |   |--- osm_highway=motorway >  0.50
+|   |   |   |--- class: cluster 6 (highway_flow)
